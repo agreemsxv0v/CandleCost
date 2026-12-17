@@ -1,3 +1,4 @@
+import { PatternChips, type Pattern } from '../components/PatternList'
 import { ArrowUpRight, Sparkles, Target } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -11,6 +12,7 @@ interface Rule { id: number; label: string; ok: boolean; detail: string }
 interface Risk { entry: number; stop: number; target: number; shares: number; position_pct: number; max_loss: number; max_loss_pct: number; rr: number; charges: number; affordable: boolean }
 interface Pick {
   risk: Risk | null
+  candles: Pattern[]
   symbol: string; name: string; exchange: string; currency: string; price: number; as_of: string; change_pct: number | null; spark: number[]
   vol_ratio: number | null; below_high_pct: number | null; rs: number | null; met: number; total: number; verdict: string; rules: Rule[]
 }
@@ -48,6 +50,7 @@ function PickCard({ p, rank }: { p: Pick; rank?: number }) {
         <div><div className="text-xs text-slate-500">Volume vs avg</div><div className="num font-semibold text-navy">{p.vol_ratio == null ? '–' : `${p.vol_ratio}×`}</div></div>
         <div><div className="text-xs text-slate-500">As of</div><div className="num font-semibold text-navy">{p.as_of.slice(5)}</div></div>
       </div>
+      <PatternChips items={p.candles ?? []} />
       {p.risk && (
         <div className="mt-3">
           <div className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3 text-center text-sm sm:grid-cols-4">

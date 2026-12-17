@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import current_user
 from app.db.models import PriceDaily, Stock
 from app.db.session import get_db
-from app.services import indicators
+from app.services import candles as candle_reader, indicators
 from app.services.prices import add_stock, refresh_prices
 from app.services.sources import PriceSource, SourceError, get_source
 
@@ -93,3 +93,12 @@ def candles(symbol: str, range: Literal["1w", "1m", "3m", "6m", "1y", "all"] = Q
     df = df.drop(columns="date").round(4)
     out = df.astype(object).where(df.notna(), None)
     return {"symbol": stock.symbol, "currency": stock.currency, "range": range, "candles": out.to_dict("records")}
+
+
+@router.get("/{symbol}/patterns")
+def patterns(symbol: str, days: int = Query(60, ge=1, le=250), db: Session = Depends(get_db)):
+    stock = _get(db, symbol)
+    rows = db.execute(select(PriceDaily.date, PriceDaily.open, PriceDaily.high, PriceDaily.low, PriceDaily.close, PriceDaily.volume)
+                      .where(PriceDaily.stock_id == stock.id).order_by(PriceDaily.date)).all()
+    df = pd.DataFrame(rows, columns=["date", "open", "high", "low", "close", "volume"])
+    return {"symbol": stock.symbol, "patterns": candle_reader.detect(df, lookback=days)}

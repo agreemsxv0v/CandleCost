@@ -43,7 +43,7 @@ const tones = {
 }
 export type Tone = keyof typeof tones
 export function Badge({ tone = 'slate', children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset transition-transform hover:scale-105 ${tones[tone]}`}>{children}</span>
+  return <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset transition-transform hover:scale-105 ${tones[tone]}`}>{children}</span>
 }
 
 export const ruleTone = (r: string): Tone => (r === 'Pass' ? 'green' : r === 'Watch' ? 'amber' : 'red')

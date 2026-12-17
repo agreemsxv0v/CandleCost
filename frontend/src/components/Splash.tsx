@@ -20,7 +20,7 @@ export default function Splash() {
   }, [phase])
   if (phase === 'gone') return null
   return (
-    <div onClick={() => setPhase('fade')} className={`fixed inset-0 z-[300] flex cursor-pointer flex-col items-center justify-center bg-[#070c1c] transition-opacity duration-500 ${phase === 'fade' ? 'opacity-0' : 'opacity-100'}`}
+    <div onClick={() => setPhase('fade')} className={`fixed inset-0 z-[300] flex cursor-pointer flex-col items-center justify-center bg-[#08090b] transition-opacity duration-500 ${phase === 'fade' ? 'opacity-0' : 'opacity-100'}`}
       style={{ backgroundImage: 'radial-gradient(circle at 30% 20%, rgb(29 111 232 / .28), transparent 45%), radial-gradient(circle at 75% 80%, rgb(139 92 246 / .22), transparent 45%)' }}>
       <CCLogo className="h-28 w-64" />
       <div className="page-enter mt-6 text-3xl font-bold tracking-tight text-[#fff]" style={{ animationDelay: '1.6s' }}>{config.appName}</div>

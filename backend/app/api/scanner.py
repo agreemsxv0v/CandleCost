@@ -9,7 +9,7 @@ from app.api.deps import current_user
 from app.db.models import PriceDaily, Stock
 from app.db.session import get_db
 from app.config import get_settings
-from app.services import risk, screener
+from app.services import candles, risk, screener
 
 router = APIRouter(prefix="/scanner", tags=["scanner"], dependencies=[Depends(current_user)])
 
@@ -52,7 +52,7 @@ def build_scan(db: Session, market: str) -> list[dict]:
             rules = screener.trend_template(df, ratings[s.id])
             base = {"symbol": s.symbol, "name": s.name, "exchange": s.exchange, "market": group, "currency": s.currency,
                     "price": round(float(df["close"].iloc[-1]), 2) if len(df) else None, "as_of": str(df["date"].iloc[-1]) if len(df) else None,
-                    **_extra(df), "rs": ratings[s.id], "peers": len(members), "rs_reliable": len(members) >= screener.T["min_peers"]}
+                    **_extra(df), "candles": candles.detect(df, lookback=3), "rs": ratings[s.id], "peers": len(members), "rs_reliable": len(members) >= screener.T["min_peers"]}
             cfg = get_settings()
             card = risk.risk_card(df, cfg.capital, cfg.risk_per_trade_pct, cfg.max_position_pct, cfg.atr_stop_multiple, cfg.reward_risk, cfg.charges_pct) if group == "IN" else None
             base["risk"] = card

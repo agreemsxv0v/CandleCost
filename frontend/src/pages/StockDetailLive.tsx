@@ -1,3 +1,4 @@
+import { PatternList, type Pattern } from '../components/PatternList'
 import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
@@ -17,6 +18,7 @@ type Row = Candle & { sma20: number | null; sma50: number | null; sma150: number
 export default function StockDetailLive() {
   const { ticker = '' } = useParams()
   const info = useApi<Summary>(`/stocks/${ticker}`)
+  const pats = useApi<{ patterns: Pattern[] }>(`/stocks/${ticker}/patterns?days=60`)
   const px = useApi<{ candles: Row[]; currency: string }>(`/stocks/${ticker}/candles?range=all`)
   const [range, setRange] = useState('1Y')
   const [ctype, setCtype] = useChartType()
@@ -92,6 +94,7 @@ export default function StockDetailLive() {
               ))}
             </div>
           </Card>
+          <Card title="Candle patterns (last 60 days)" className="mt-6"><DataState loading={pats.loading} error={pats.error} onRetry={pats.reload}><PatternList items={pats.data?.patterns ?? []} /></DataState></Card>
           <Card className="mt-6"><p className="text-sm text-slate-500">The Minervini rules checklist, news sentiment, model predictions and the risk card for this stock arrive in later phases. Prices and indicators above are real.</p></Card>
         </>
       )}

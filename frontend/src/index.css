@@ -16,19 +16,19 @@
 /* Dark theme: the slate scale, white and tints are remapped, so every page follows without per-class changes. */
 .dark {
   color-scheme: dark;
-  --color-white: #121a2b;
-  --color-slate-50: #0a0f1c;
-  --color-slate-100: #1a2336;
-  --color-slate-200: #263247;
-  --color-slate-300: #3a475e;
-  --color-slate-400: #64748b;
-  --color-slate-500: #94a3b8;
-  --color-slate-600: #b6c2d4;
-  --color-slate-700: #cbd5e1;
-  --color-slate-800: #e2e8f0;
-  --color-navy: #e2e8f0;
-  --color-side: #0d1424;
-  --color-side-2: #1a2336;
+  --color-white: #15181d;
+  --color-slate-50: #0d0f12;
+  --color-slate-100: #1c2026;
+  --color-slate-200: #262a31;
+  --color-slate-300: #3a3f48;
+  --color-slate-400: #6b727d;
+  --color-slate-500: #8b929c;
+  --color-slate-600: #b3b9c2;
+  --color-slate-700: #cfd3d9;
+  --color-slate-800: #e6e8eb;
+  --color-navy: #e6e8eb;
+  --color-side: #090b0d;
+  --color-side-2: #1c2026;
   --color-green-50: rgb(22 163 74 / 0.15);
   --color-green-200: rgb(22 163 74 / 0.35);
   --color-green-700: #4ade80;
@@ -66,10 +66,8 @@ body {
 }
 .dark body {
   background-image:
-    radial-gradient(circle at 12% 8%, rgb(29 111 232 / 0.30), transparent 42%),
-    radial-gradient(circle at 88% 18%, rgb(139 92 246 / 0.24), transparent 42%),
-    radial-gradient(circle at 70% 92%, rgb(20 184 166 / 0.18), transparent 46%),
-    radial-gradient(circle at 5% 85%, rgb(236 72 153 / 0.14), transparent 40%);
+    radial-gradient(circle at 12% 0%, rgb(255 255 255 / 0.05), transparent 45%),
+    radial-gradient(circle at 90% 100%, rgb(255 255 255 / 0.03), transparent 50%);
 }
 .glass {
   background: color-mix(in oklab, var(--color-white) 58%, transparent);
