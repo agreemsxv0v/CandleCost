@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.db.enc
+*.log
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+dist/
+.DS_Store
+*.tsbuildinfo

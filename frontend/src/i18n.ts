@@ -1,0 +1,97 @@
+export type Lang = 'en' | 'hi'
+export const languages: { code: Lang; label: string }[] = [
+  { code: 'en', label: 'Eng' },
+  { code: 'hi', label: 'Hin' },
+]
+
+// Keys are the English strings used in the UI. Missing translations fall back to English.
+// To add a language, add its code above and a new column here.
+const hi: Record<string, string> = {
+  // navigation and layout
+  'Today’s opportunities': 'आज के अवसर',
+  'Watchlist': 'वॉचलिस्ट',
+  'Rules scanner': 'नियम स्कैनर',
+  'Trade planner & risk': 'ट्रेड प्लानर और जोखिम',
+  'Journal & review': 'जर्नल और समीक्षा',
+  'Scorecard & models': 'स्कोरकार्ड और मॉडल',
+  'Long-term': 'दीर्घकालिक',
+  'Pipeline health': 'पाइपलाइन स्थिति',
+  'Settings': 'सेटिंग्स',
+  'Personal research tool': 'व्यक्तिगत शोध उपकरण',
+  'Pipeline healthy': 'पाइपलाइन स्वस्थ',
+  'Last run 7:24 PM IST': 'पिछला रन शाम 7:24 IST',
+  'Thu 17 Dec 2026 · NSE closed · Nifty 50 above 50-day average': 'गुरु 17 दिस 2026 · NSE बंद · निफ्टी 50, 50-दिन औसत से ऊपर',
+  'UI preview: all numbers are random sample data': 'UI पूर्वावलोकन: सभी संख्याएँ नमूना डेटा हैं',
+  'Personal research tool. Predictions are experimental and often wrong. Not investment advice.': 'व्यक्तिगत शोध उपकरण। अनुमान प्रयोगात्मक हैं और अक्सर गलत होते हैं। निवेश सलाह नहीं।',
+  'Collapse': 'छोटा करें',
+  'Light': 'लाइट',
+  'Dark': 'डार्क',
+  'Sign in to your research dashboard': 'अपने शोध डैशबोर्ड में साइन इन करें',
+  'Username': 'यूज़रनेम', 'Password': 'पासवर्ड', 'Show': 'दिखाएँ', 'Hide': 'छिपाएँ',
+  'Sign in': 'साइन इन', 'Signing in…': 'साइन इन हो रहा है…', 'Sign out': 'साइन आउट', 'Logout': 'लॉगआउट', 'Signed in as': 'इस रूप में साइन इन',
+  'Enter your username and password.': 'अपना यूज़रनेम और पासवर्ड दर्ज करें।',
+  'Incorrect username or password.': 'यूज़रनेम या पासवर्ड गलत है।',
+  'More': 'और', 'Search': 'खोजें', 'Search pages and stocks…': 'पेज और स्टॉक खोजें…', 'No results': 'कोई परिणाम नहीं', 'navigate': 'चुनें', 'open': 'खोलें',
+  'Risk-on': 'जोखिम-ऑन', 'Paper equity': 'पेपर इक्विटी', 'Good morning': 'सुप्रभात', 'Good afternoon': 'नमस्कार', 'Good evening': 'शुभ संध्या',
+  // page headers
+  'Published 7:24 PM IST · every stock below passed all nine checks in the same run · sitting out is a valid decision': 'शाम 7:24 IST पर प्रकाशित · नीचे हर स्टॉक ने उसी रन में सभी नौ जाँचें पास कीं · न खरीदना भी एक सही निर्णय है',
+  'Up to about 50 stocks. Click a stock for its full report card.': 'लगभग 50 स्टॉक तक। पूरी रिपोर्ट के लिए स्टॉक पर क्लिक करें।',
+  'Rules scanner & strategy lab': 'नियम स्कैनर और रणनीति लैब',
+  'Trade planner & risk dashboard': 'ट्रेड प्लानर और जोखिम डैशबोर्ड',
+  'Journal & weekly review': 'जर्नल और साप्ताहिक समीक्षा',
+  'Scorecard & models ': 'स्कोरकार्ड और मॉडल',
+  'Long-term track': 'दीर्घकालिक ट्रैक',
+  'Weekly. Is the business improving, at a sensible price, and what could go wrong? Never a daily prediction.': 'साप्ताहिक। क्या कंपनी सुधर रही है, सही कीमत पर है, और क्या गलत हो सकता है? कभी दैनिक अनुमान नहीं।',
+  'Every threshold in the rules is a setting.': 'नियमों की हर सीमा एक सेटिंग है।',
+  'Rules and limits': 'नियम और सीमाएँ',
+  // tabs
+  'Swing (daily)': 'स्विंग (दैनिक)',
+  'Long-term (weekly)': 'दीर्घकालिक (साप्ताहिक)',
+  // stats
+  'Opportunities': 'अवसर',
+  'Paper P&L (30d)': 'पेपर P&L (30 दिन)',
+  'Live hit rate': 'लाइव सफलता दर',
+  'Open risk': 'खुला जोखिम',
+  'Plan followed': 'योजना का पालन',
+  'You vs model': 'आप बनाम मॉडल',
+  // cards
+  'Where stocks dropped out today': 'आज स्टॉक कहाँ बाहर हुए',
+  'Long-term candidates': 'दीर्घकालिक उम्मीदवार',
+  'Thesis alerts': 'थीसिस अलर्ट',
+  'Candidates': 'उम्मीदवार',
+  '1-year chart': '1 वर्ष का चार्ट',
+  'Chart reading': 'चार्ट विश्लेषण',
+  'Risk card': 'जोखिम कार्ड',
+  'News and sentiment': 'समाचार और भावना',
+  'Past predictions for this stock': 'इस स्टॉक के पिछले अनुमान',
+  'Prediction (next 5 trading days)': 'अनुमान (अगले 5 ट्रेडिंग दिन)',
+  'Plan a trade': 'ट्रेड की योजना बनाएँ',
+  'Limits': 'सीमाएँ',
+  'Open positions': 'खुली पोज़िशन',
+  'Paper equity curve (60 days)': 'पेपर इक्विटी कर्व (60 दिन)',
+  'Trade journal': 'ट्रेड जर्नल',
+  'Models': 'मॉडल',
+  'Model history': 'मॉडल इतिहास',
+  'Data sources': 'डेटा स्रोत',
+  'Scheduled jobs (IST)': 'निर्धारित कार्य (IST)',
+  'Recent runs and incidents': 'हाल के रन और घटनाएँ',
+  'Long-term risk rules': 'दीर्घकालिक जोखिम नियम',
+  // table heads
+  'Stock': 'स्टॉक', 'Sector': 'सेक्टर', 'Price': 'कीमत', 'Day': 'दिन', 'Minervini': 'मिनरविनी',
+  'Prediction (5d)': 'अनुमान (5 दिन)', 'Chance': 'संभावना', 'Result': 'परिणाम', 'Date': 'तारीख',
+  'Predicted': 'अनुमानित', '5-day move': '5-दिन चाल', 'Direction': 'दिशा', 'Valuation': 'मूल्यांकन',
+  'Red flags': 'रेड फ्लैग', 'Thesis': 'थीसिस', 'Model': 'मॉडल', 'Version': 'संस्करण', 'Status': 'स्थिति',
+  'Hit rate': 'सफलता दर', 'Scored': 'स्कोर', 'Weight': 'वज़न', 'Rules met': 'पूरे नियम', 'Setup': 'सेटअप',
+  'Trades': 'ट्रेड', 'Win rate': 'जीत दर', 'Job': 'कार्य', 'When': 'कब', 'Run': 'रन', 'Started': 'शुरू',
+  'Duration': 'अवधि', 'Auto-heals': 'ऑटो-हील', 'Risk': 'जोखिम', 'P/L': 'लाभ/हानि',
+  // misc buttons
+  'Plan this trade': 'यह ट्रेड प्लान करें',
+  'Save paper plan': 'पेपर प्लान सहेजें',
+  'Pre-trade checklist': 'ट्रेड से पहले की जाँच-सूची',
+  'I understand I can lose this money.': 'मैं समझता हूँ कि मैं यह पैसा खो सकता हूँ।',
+  'Clean view (hide noise)': 'साफ़ दृश्य (शोर छिपाएँ)',
+  'Rerun': 'फिर चलाएँ',
+}
+
+const dict: Record<Lang, Record<string, string>> = { en: {}, hi }
+export const translate = (lang: Lang, s: string) => dict[lang][s] ?? s

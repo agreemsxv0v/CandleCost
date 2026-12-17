@@ -1,0 +1,41 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str = "sqlite:///./data/candlecast.db"
+    secret_key: str
+    access_token_minutes: int = 720
+    admin_username: str
+    admin_password_hash: str
+    # The frontend may run on localhost or on a LAN address (phone testing).
+    cors_origin_regex: str = r"http://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+):\d+"
+    # Read-only Upstox Analytics Token (backend .env only). Empty = use yfinance.
+    upstox_analytics_token: str = ""
+    # Nightly update, IST (NSE closes 15:30; Upstox/yfinance data settles shortly after).
+    nightly_update_enabled: bool = True
+    nightly_update_time: str = "16:30"
+    # Risk rules (the proposal's defaults). Capital is in rupees; the risk card is shown for Indian stocks only.
+    capital: float = 200000
+    risk_per_trade_pct: float = 1.0
+    max_position_pct: float = 20.0
+    atr_stop_multiple: float = 2.0
+    reward_risk: float = 2.0
+    charges_pct: float = 0.27
+    # Encryption key for secrets and private text (generate with: python -c "from app.crypto import new_key; print(new_key())").
+    data_encryption_key: str = ""
+    # Extra allowed browser origins for a hosted site, comma separated, e.g. https://app.example.com
+    cors_origins: str = ""
+    backup_enabled: bool = True
+    backup_keep: int = 14
+    app_name: str = "CandleCast"
+    max_login_failures: int = 5
+    login_lockout_seconds: int = 60
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()  # type: ignore[call-arg]

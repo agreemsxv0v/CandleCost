@@ -1,0 +1,71 @@
+import os
+import tempfile
+from datetime import date, timedelta
+from pathlib import Path
+
+# Test settings must be in place before the app is imported.
+_tmp = Path(tempfile.mkdtemp()) / "test.db"
+os.environ["DATABASE_URL"] = f"sqlite:///{_tmp.as_posix()}"
+os.environ["SECRET_KEY"] = "test-secret-key-test-secret-key-test-secret-key"
+os.environ["ADMIN_USERNAME"] = "tester"
+os.environ["BACKUP_ENABLED"] = "false"  # tests must not write backups into the real data folder
+from app.security import hash_password  # noqa: E402
+
+os.environ["ADMIN_PASSWORD_HASH"] = hash_password("correct-horse")
+
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.api import auth as auth_module  # noqa: E402
+from app.db.base import Base  # noqa: E402
+from app.db.session import engine  # noqa: E402
+from app.main import app  # noqa: E402
+from app.services.sources import Meta, SourceError, get_source  # noqa: E402
+
+
+class FakeSource:
+    name = "fake"
+
+    def __init__(self, n=300):
+        self.n = n
+
+    def fetch(self, yf_symbol, start):
+        if yf_symbol.startswith("BAD"):
+            raise SourceError("no data")
+        rng = np.random.default_rng(1)
+        days, d = [], date(2026, 12, 17)
+        while len(days) < self.n:
+            if d.weekday() < 5:
+                days.append(d)
+            d -= timedelta(days=1)
+        days.reverse()
+        close = 100 + np.cumsum(rng.normal(0.2, 1.0, self.n))
+        df = pd.DataFrame({"date": days, "open": close - 0.3, "high": close + 1, "low": close - 1, "close": close, "volume": rng.integers(1_000_000, 2_000_000, self.n)})
+        return df if start is None else df[df["date"] >= start]
+
+    def meta(self, yf_symbol):
+        return Meta(name=f"{yf_symbol} Ltd", sector="Tech", currency="INR")
+
+
+@pytest.fixture(autouse=True)
+def fresh_db():
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    auth_module._failures.clear()
+    yield
+
+
+@pytest.fixture
+def client():
+    app.dependency_overrides[get_source] = lambda: FakeSource()
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def authed(client):
+    tok = client.post("/api/v1/auth/login", json={"username": "tester", "password": "correct-horse"}).json()["access_token"]
+    client.headers["Authorization"] = f"Bearer {tok}"
+    return client

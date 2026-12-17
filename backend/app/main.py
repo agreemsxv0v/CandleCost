@@ -1,0 +1,63 @@
+import asyncio
+from contextlib import asynccontextmanager
+from datetime import time
+
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.api import auth, journal, pipeline, planner, rules, scanner, stocks
+from app.config import get_settings
+from app.db.session import get_db
+from app.services.scheduler import run_forever
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    cfg = get_settings()
+    task = None
+    if cfg.nightly_update_enabled:
+        task = asyncio.create_task(run_forever(time.fromisoformat(cfg.nightly_update_time)))
+    yield
+    if task:
+        task.cancel()
+
+app = FastAPI(title="CandleCast API", version="0.1.0", lifespan=lifespan)
+_cfg = get_settings()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in _cfg.cors_origins.split(",") if o.strip()],
+    allow_origin_regex=_cfg.cors_origin_regex,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    resp = await call_next(request)
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    resp.headers.setdefault("Referrer-Policy", "no-referrer")
+    resp.headers.setdefault("Cache-Control", "no-store")  # prices and journal must not sit in a shared cache
+    return resp
+
+
+app.include_router(auth.router, prefix="/api/v1")
+app.include_router(stocks.router, prefix="/api/v1")
+app.include_router(scanner.router, prefix="/api/v1")
+app.include_router(planner.router, prefix="/api/v1")
+app.include_router(journal.router, prefix="/api/v1")
+app.include_router(pipeline.router, prefix="/api/v1")
+app.include_router(rules.router, prefix="/api/v1")
+
+
+@app.get("/health/live", tags=["health"])
+def live():
+    return {"status": "ok"}
+
+
+@app.get("/health/ready", tags=["health"])
+def ready(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    return {"status": "ready", "database": "ok"}

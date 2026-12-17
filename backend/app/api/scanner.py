@@ -1,0 +1,92 @@
+from typing import Literal
+
+import pandas as pd
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import current_user
+from app.db.models import PriceDaily, Stock
+from app.db.session import get_db
+from app.config import get_settings
+from app.services import risk, screener
+
+router = APIRouter(prefix="/scanner", tags=["scanner"], dependencies=[Depends(current_user)])
+
+
+def _extra(df: pd.DataFrame) -> dict:
+    """Facts shown on the Today cards. Anything that needs more history than we have is None."""
+    c, v = df["close"], df["volume"]
+    out = {"change_pct": None, "spark": [round(float(x), 2) for x in c.tail(60)], "vol_ratio": None, "below_high_pct": None, "above50": None, "above200": None}
+    if len(c) >= 2:
+        out["change_pct"] = round(float(c.iloc[-1] / c.iloc[-2] - 1) * 100, 2)
+    if len(v) >= 21 and v.tail(21).iloc[:-1].mean() > 0:
+        out["vol_ratio"] = round(float(v.iloc[-1] / v.tail(21).iloc[:-1].mean()), 2)
+    if len(c) >= 50:
+        out["above50"] = bool(c.iloc[-1] > c.tail(50).mean())
+    if len(c) >= 200:
+        out["above200"] = bool(c.iloc[-1] > c.tail(200).mean())
+    if len(df) >= 252:
+        out["below_high_pct"] = round(float(1 - c.iloc[-1] / df["high"].tail(252).max()) * 100, 1)
+    return out
+
+
+def build_scan(db: Session, market: str) -> list[dict]:
+    stocks = db.scalars(select(Stock).where(Stock.in_watchlist.is_(True)).order_by(Stock.symbol)).all()
+    frames: dict[int, pd.DataFrame] = {}
+    for s in stocks:
+        rows = db.execute(select(PriceDaily.date, PriceDaily.open, PriceDaily.high, PriceDaily.low, PriceDaily.close, PriceDaily.volume)
+                          .where(PriceDaily.stock_id == s.id).order_by(PriceDaily.date)).all()
+        frames[s.id] = pd.DataFrame(rows, columns=["date", "open", "high", "low", "close", "volume"])
+
+    out: list[dict] = []
+    # Relative strength is ranked inside one market only: an Indian stock is never ranked against Apple.
+    for group, label in (("IN", "India"), ("US", "US")):
+        members = [s for s in stocks if (s.exchange == "US") == (group == "US")]
+        if market != "ALL" and market != group:
+            continue
+        scores = {s.id: screener.rs_score(frames[s.id]["close"]) for s in members}
+        ratings = screener.rs_ratings(scores)
+        for s in members:
+            df = frames[s.id]
+            rules = screener.trend_template(df, ratings[s.id])
+            base = {"symbol": s.symbol, "name": s.name, "exchange": s.exchange, "market": group, "currency": s.currency,
+                    "price": round(float(df["close"].iloc[-1]), 2) if len(df) else None, "as_of": str(df["date"].iloc[-1]) if len(df) else None,
+                    **_extra(df), "rs": ratings[s.id], "peers": len(members), "rs_reliable": len(members) >= screener.T["min_peers"]}
+            cfg = get_settings()
+            card = risk.risk_card(df, cfg.capital, cfg.risk_per_trade_pct, cfg.max_position_pct, cfg.atr_stop_multiple, cfg.reward_risk, cfg.charges_pct) if group == "IN" else None
+            base["risk"] = card
+            if rules is None:
+                out.append({**base, "verdict": "No data", "met": 0, "total": 8, "rules": [], "note": f"Needs {screener.T['min_bars']} days of prices, has {len(df)}."})
+            else:
+                out.append({**base, "verdict": screener.verdict(rules), "met": sum(r.ok for r in rules), "total": len(rules),
+                            "rules": [r.__dict__ for r in rules], "note": None})
+    order = {"Pass": 0, "Watch": 1, "Fail": 2, "No data": 3}
+    out.sort(key=lambda r: (order[r["verdict"]], -r["met"], -(r["rs"] or 0)))
+    return out
+
+
+@router.get("")
+def scan(market: Literal["IN", "US", "ALL"] = Query("IN"), db: Session = Depends(get_db)):
+    return build_scan(db, market)
+
+
+@router.get("/today")
+def today(market: Literal["IN", "US", "ALL"] = Query("IN"), db: Session = Depends(get_db)):
+    """Everything the Today page needs, derived from the same scan so the two pages can never disagree."""
+    rows = build_scan(db, market)
+    judged = [r for r in rows if r["verdict"] != "No data"]
+    # Funnel: how many stocks are still standing after each rule, applied in order.
+    alive, funnel = judged, [{"label": "Stocks scanned", "value": len(judged)}]
+    for i in range(8):
+        alive = [r for r in alive if r["rules"][i]["ok"]]
+        funnel.append({"label": judged[0]["rules"][i]["label"] if judged else f"Rule {i + 1}", "value": len(alive)})
+    a50 = [r["above50"] for r in judged if r["above50"] is not None]
+    a200 = [r["above200"] for r in judged if r["above200"] is not None]
+    pct50 = round(100 * sum(a50) / len(a50)) if a50 else None
+    pct200 = round(100 * sum(a200) / len(a200)) if a200 else None
+    mood = None if pct50 is None else "Risk-on" if pct50 >= 60 else "Mixed" if pct50 >= 40 else "Risk-off"
+    dates = [r["as_of"] for r in rows if r["as_of"]]
+    return {"as_of": max(dates) if dates else None, "scanned": len(judged), "unjudged": len(rows) - len(judged),
+            "passes": [r for r in judged if r["verdict"] == "Pass"], "watch": [r for r in judged if r["verdict"] == "Watch"],
+            "funnel": funnel, "breadth": {"above50": pct50, "above200": pct200, "mood": mood}}
