@@ -76,6 +76,13 @@ def update_all(trigger: str = "nightly", run_id: int | None = None) -> dict:
         run.failed, run.source = ",".join(failed)[:600], ",".join(sorted(used))
         db.commit()
     log.info("Price update (%s): %d ok, %d failed %s", trigger, done, len(failed), failed)
+    try:  # tell you what is new (Telegram, if set up). After the run is recorded, so a failed update can be reported.
+        from app.api import scanner
+        from app.services import alerts
+        with SessionLocal() as adb:
+            alerts.notify(adb, scanner.today("IN", adb))
+    except Exception:
+        log.exception("Alerts failed")
     try:
         make_backup()  # encrypted copy of the database after every update
     except Exception:

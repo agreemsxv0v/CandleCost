@@ -8,7 +8,7 @@ from app.api.scanner import build_scan
 from app.config import get_settings
 from app.db.models import PriceDaily, Stock
 from app.db.session import get_db
-from app.services import risk
+from app.services import limits, risk
 
 router = APIRouter(prefix="/planner", tags=["planner"], dependencies=[Depends(current_user)])
 
@@ -51,6 +51,8 @@ def check_plan(body: PlanIn, db: Session = Depends(get_db)):
     if atr:
         mult = (body.entry - body.stop) / atr
         checks.append(_check("Stop is not tighter than 1× average daily range", mult >= 1, f"Stop is {mult:.1f}× the 14-day ATR ({atr}) away; a normal day's swing could trigger it", warn=mult >= 0.7))
+    for label, level, detail in limits.trade_checks(db, card["position_value"]):
+        checks.append({"label": label, "level": level, "detail": detail})
     worst = "fail" if any(c["level"] == "fail" for c in checks) else "warn" if any(c["level"] == "warn" for c in checks) else "ok"
     return {"symbol": stock.symbol, "name": stock.name, "currency": stock.currency, "last_close": last, "atr": atr, "capital": cfg.capital,
             "card": card, "checks": checks, "overall": worst}

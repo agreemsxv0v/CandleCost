@@ -101,6 +101,7 @@ export default function TodayLive() {
   const setMarket = (m: Market) => { setMarketState(m); localStorage.setItem('cc-market', m) }
   const { data, error, loading, reload } = useApi<TodayData>(`/scanner/today?market=${market}`)
   const nifty = useApi<IndexRow[]>('/market/indices').data?.find((i) => i.symbol === 'NIFTY50')
+  const lim = useApi<{ blocked: boolean; reasons: string[] }>('/limits').data
   const h = new Date().getHours()
   const greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
   const max = data?.funnel[0]?.value || 1
@@ -114,6 +115,7 @@ export default function TodayLive() {
             className={`rounded-md px-4 py-1.5 text-sm font-medium transition ${market === m.id ? 'bg-brand text-[#fff] shadow' : 'text-slate-500 hover:text-navy'}`}>{m.label}</button>
         ))}
       </div>
+      {lim?.blocked && <div role="alert" className="mb-4 rounded-lg border-l-4 border-down bg-red-50 px-4 py-3 text-sm text-red-800"><b>Pause new trades.</b> {lim.reasons.join('. ')}. <Link to="/brief" className="underline">Daily brief</Link></div>}
       <DataState loading={loading} error={error} onRetry={reload}>
         {data && (
           <>

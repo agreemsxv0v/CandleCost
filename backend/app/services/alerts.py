@@ -1,0 +1,137 @@
+"""Alerts: things worth knowing, found from your data. Always shown in the app; also sent to Telegram if you set it up.
+
+Nothing is stored in the database. Events are recomputed each time, and a small file remembers which ones were already sent,
+so you get each message once. Events older than yesterday are shown in the app but never pushed, so switching Telegram on
+does not flood you with history.
+"""
+import json
+import logging
+from datetime import date, timedelta
+from pathlib import Path
+
+import httpx
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.db.models import JournalTrade, PaperTrade, PipelineRun, PriceDaily, Stock
+from app.services import limits, paper
+
+log = logging.getLogger("candlecost.alerts")
+SENT_FILE = Path("data") / "alerts_sent.json"
+NEAR_PCT = 1.5          # "close to the stop / target" means within this many percent of the latest close
+STALE_DAYS = 4
+
+
+def configured() -> bool:
+    c = get_settings()
+    return bool(c.telegram_bot_token and c.telegram_chat_id)
+
+
+def _last_close(db: Session, symbol: str) -> float | None:
+    st = db.scalar(select(Stock).where(Stock.symbol == symbol, Stock.exchange.in_(["NSE", "BSE"])))
+    return db.scalar(select(PriceDaily.close).where(PriceDaily.stock_id == st.id).order_by(PriceDaily.date.desc()).limit(1)) if st else None
+
+
+def _near(sym: str, last: float | None, stop: float | None, target: float | None) -> list[tuple[str, str, float]]:
+    out = []
+    if last and stop and 0 <= (last / stop - 1) * 100 <= NEAR_PCT:
+        out.append(("stop", f"{sym} is close to its stop", round((last / stop - 1) * 100, 1)))
+    if last and target and 0 <= (target / last - 1) * 100 <= NEAR_PCT:
+        out.append(("target", f"{sym} is close to its target", round((target / last - 1) * 100, 1)))
+    return out
+
+
+def build_events(db: Session, today: date | None = None, scan_today: dict | None = None) -> list[dict]:
+    today = today or limits.today_ist()
+    ev: list[dict] = []
+
+    def add(key, level, title, text, when):
+        ev.append({"key": key, "level": level, "title": title, "text": text, "when": str(when)})
+
+    # 1. paper trades that finished recently
+    for t in db.scalars(select(PaperTrade).where(PaperTrade.status == "closed", PaperTrade.exit_date >= today - timedelta(days=3))).all():
+        if t.exit_reason == "skipped" or t.r_multiple is None:
+            continue
+        word = {"target": "hit its target", "stop": "hit its stop", "time": "ended after 20 days"}[t.exit_reason]
+        add(f"paper-close-{t.id}", "info" if t.r_multiple > 0 else "warn", f"Paper trade {t.symbol} {word}",
+            f"{t.r_multiple:+.2f}R, about ₹{t.pnl:+,.0f}. Closed {t.exit_date}.", t.exit_date)
+
+    # 2. open trades close to their stop or target (real trades from the Journal, and paper trades)
+    for t in db.scalars(select(JournalTrade).where(JournalTrade.exit_price.is_(None))).all():
+        last = _last_close(db, t.symbol)
+        for kind, title, away in _near(t.symbol, last, t.stop, t.target):
+            add(f"near-j{t.id}-{kind}-{today}", "warn" if kind == "stop" else "info", f"{title} (Journal)", f"{away}% away from the latest close of {last}.", today)
+    for t in db.scalars(select(PaperTrade).where(PaperTrade.status == "open")).all():
+        last = _last_close(db, t.symbol)
+        for kind, title, away in _near(t.symbol, last, t.stop, t.target):
+            add(f"near-p{t.id}-{kind}-{today}", "info", f"{title} (paper)", f"{away}% away from the latest close of {last}.", today)
+
+    # 3. portfolio limits
+    st = limits.portfolio_state(db, today)
+    if st["blocked"]:
+        add(f"limit-block-{today}", "critical", "Pause trading today", "; ".join(st["reasons"]) + ".", today)
+    else:
+        for l in st["limits"]:
+            if l["status"] == "warn":
+                add(f"limit-warn-{l['id']}-{today}", "warn", f"{l['label']} is close to its limit", f"{l['used']} of {l['limit']}.", today)
+
+    # 4. new buy setups (India)
+    if scan_today is not None and scan_today.get("as_of"):
+        for r in scan_today.get("setups", []):
+            add(f"setup-{r['symbol']}-{scan_today['as_of']}", "info", f"Buy setup: {r['symbol']}", f"{r['setup']['label']}. Check the risk card before acting.", scan_today["as_of"])
+
+    # 5. data health
+    run = db.scalar(select(PipelineRun).order_by(PipelineRun.id.desc()).limit(1))
+    if run and run.status in ("failed", "partial"):
+        add(f"data-run-{run.id}", "warn", "Last price update had problems", f"Status: {run.status}." + (f" Failed: {run.failed[:80]}" if run.failed else ""), today)
+    newest = db.scalar(select(func.max(PriceDaily.date)))
+    if newest and (today - newest).days > STALE_DAYS:
+        add(f"stale-{today}", "warn", "Prices look out of date", f"The newest stored price is from {newest}.", today)
+    order = {"critical": 0, "warn": 1, "info": 2}
+    ev.sort(key=lambda e: (order[e["level"]], e["when"]), reverse=False)
+    return ev
+
+
+def _sent() -> dict:
+    try:
+        return json.loads(SENT_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _remember(sent: dict, today: date) -> None:
+    keep = {k: v for k, v in sent.items() if v >= str(today - timedelta(days=30))}
+    SENT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    SENT_FILE.write_text(json.dumps(keep), encoding="utf-8")
+
+
+def send_telegram(text: str) -> bool:
+    c = get_settings()
+    if not configured():
+        return False
+    try:
+        r = httpx.post(f"https://api.telegram.org/bot{c.telegram_bot_token}/sendMessage",
+                       json={"chat_id": c.telegram_chat_id, "text": text, "disable_web_page_preview": True}, timeout=10)
+        if r.status_code != 200:
+            log.warning("Telegram refused the message (HTTP %s)", r.status_code)
+        return r.status_code == 200
+    except httpx.HTTPError as e:
+        log.warning("Telegram send failed: %s", type(e).__name__)      # never log the exception text: it contains the URL with the token
+        return False
+
+
+def notify(db: Session, scan_today: dict | None = None, today: date | None = None) -> dict:
+    """Send each new, recent event once. Safe to call after every update."""
+    today = today or limits.today_ist()
+    if not configured():
+        return {"configured": False, "sent": 0}
+    sent, n = _sent(), 0
+    for e in build_events(db, today, scan_today):
+        if e["key"] in sent or e["when"] < str(today - timedelta(days=1)):
+            continue
+        icon = {"critical": "🛑", "warn": "⚠️", "info": "ℹ️"}[e["level"]]
+        if send_telegram(f"{icon} CandleCost\n{e['title']}\n{e['text']}"):
+            sent[e["key"]] = str(today); n += 1
+    _remember(sent, today)
+    return {"configured": True, "sent": n}

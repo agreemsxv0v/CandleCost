@@ -25,6 +25,14 @@ class Settings(BaseSettings):
     atr_stop_multiple: float = 2.0
     reward_risk: float = 2.0
     charges_pct: float = 0.27
+    # Portfolio limits, checked against your Journal trades. Losses are shares of capital.
+    max_daily_loss_pct: float = 2.0
+    max_weekly_loss_pct: float = 4.0
+    max_open_positions: int = 5
+    max_total_exposure_pct: float = 60.0
+    # Optional Telegram alerts (backend .env only). Leave empty to see alerts in the app only.
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
     # Encryption key for secrets and private text (generate with: python -c "from app.crypto import new_key; print(new_key())").
     data_encryption_key: str = ""
     # Extra allowed browser origins for a hosted site, comma separated, e.g. https://app.example.com
