@@ -1,3 +1,4 @@
+import { NewsList, type NewsFlagData, type NewsItem } from '../components/NewsFlag'
 import { PatternList, type Pattern } from '../components/PatternList'
 import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
@@ -19,6 +20,7 @@ export default function StockDetailLive() {
   const { ticker = '' } = useParams()
   const info = useApi<Summary>(`/stocks/${ticker}`)
   const pats = useApi<{ patterns: Pattern[] }>(`/stocks/${ticker}/patterns?days=60`)
+  const nws = useApi<{ enabled: boolean; checked_at: string | null; error: string | null; summary: NewsFlagData | null; items: NewsItem[] }>(`/news/${ticker}`)
   const px = useApi<{ candles: Row[]; currency: string }>(`/stocks/${ticker}/candles?range=all`)
   const [range, setRange] = useState('1Y')
   const [ctype, setCtype] = useChartType()
@@ -95,7 +97,14 @@ export default function StockDetailLive() {
             </div>
           </Card>
           <Card title="Candle patterns (last 60 days)" className="mt-6"><DataState loading={pats.loading} error={pats.error} onRetry={pats.reload}><PatternList items={pats.data?.patterns ?? []} /></DataState></Card>
-          <Card className="mt-6"><p className="text-sm text-slate-500">The Minervini rules checklist, news sentiment, model predictions and the risk card for this stock arrive in later phases. Prices and indicators above are real.</p></Card>
+          <Card title="News (last 3 days)" className="mt-6" right={nws.data?.summary ? <Badge tone={{ caution: 'red', good: 'green', mixed: 'amber', quiet: 'slate' }[nws.data.summary.flag] as 'red' | 'green' | 'amber' | 'slate'}>{{ caution: 'Negative news', good: 'Positive news', mixed: 'Mixed news', quiet: 'Quiet' }[nws.data.summary.flag]}</Badge> : undefined}>
+            <DataState loading={nws.loading && !nws.data} error={nws.error} onRetry={nws.reload}>
+              {nws.data && !nws.data.enabled && <p className="text-sm text-slate-500">The news check is switched off (NEWS_ENABLED=false in backend/.env).</p>}
+              {nws.data?.error && <p role="alert" className="mb-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">{nws.data.error}</p>}
+              {nws.data?.enabled !== false && <NewsList items={nws.data?.items ?? []} />}
+              <p className="mt-3 text-xs text-slate-500">A flag to read the story, not a prediction. Scored by a simple word list, so it can miss context or be wrong. It never changes the rules, setups or risk card. Source: Google News headlines.</p>
+            </DataState>
+          </Card>
         </>
       )}
     </DataState>

@@ -204,7 +204,21 @@ def stage_setups(ctx: dict) -> tuple[str, str]:
 
 
 def stage_news(ctx: dict) -> tuple[str, str]:
-    return "skipped", "news check is not built yet"
+    """Headlines for stocks that pass, nearly pass, or are in a trade. A flag only: never blocks the gate, never changes a rule."""
+    cfg = get_settings()
+    if not cfg.news_enabled:
+        return "skipped", "news check is switched off (NEWS_ENABLED=false)"
+    from app.services import news
+    with SessionLocal() as db:
+        syms = news.watch_symbols(db, ctx.get("scan"))
+        r = news.refresh(db, syms, hours=cfg.news_cache_hours)
+    flags = news.flags_for(syms)
+    cautions = [s for s, f in flags.items() if f and f["flag"] == "caution"]
+    detail = f"{len(syms)} stock(s) checked" + (f"; caution: {', '.join(cautions[:6])}" if cautions else "; no caution flags")
+    if r["failed"]:
+        detail += f"; could not fetch: {', '.join(r['failed'][:5])}"
+        return "degraded", detail
+    return "ok", detail
 
 
 def stage_models(ctx: dict) -> tuple[str, str]:

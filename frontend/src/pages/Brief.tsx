@@ -3,20 +3,21 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import DataState from '../components/DataState'
+import { NewsChip, type NewsFlagData } from '../components/NewsFlag'
 import { Badge, Card, PageHeader, type Tone } from '../components/ui'
 import { config } from '../config'
 import { useApi } from '../useApi'
 
 interface Alert { key: string; level: 'critical' | 'warn' | 'info'; title: string; text: string; when: string }
 interface Limit { id: string; label: string; limit: string; used: string; ratio: number; status: 'ok' | 'warn' | 'hit' }
-interface Open { source: string; symbol: string; entry: number; stop: number | null; target: number | null; last: number | null; r: number | null; to_stop_pct: number | null; to_target_pct: number | null; pnl: number | null }
+interface Open { news?: NewsFlagData | null; source: string; symbol: string; entry: number; stop: number | null; target: number | null; last: number | null; r: number | null; to_stop_pct: number | null; to_target_pct: number | null; pnl: number | null }
 interface Closed { symbol: string; reason: string | null; date: string | null; r: number | null; pnl: number | null }
 interface Data {
   today: string; prices_as_of: string | null; telegram: boolean
   gate: { blocked: boolean; reasons: string[] }
   data: { last_run_status: string; last_run_failed: string; stale: boolean }
   market: { mood: string; above50: number; above200: number; nifty?: { value: number; change_pct: number } | null; vix?: { value: number; change_pct: number } | null }
-  setups: { symbol: string; label: string; risk: { entry: number; stop: number; target: number; shares: number; max_loss: number } }[]
+  setups: { news?: NewsFlagData | null; symbol: string; label: string; risk: { entry: number; stop: number; target: number; shares: number; max_loss: number } }[]
   passes: string[]
   limits: { limits: Limit[]; blocked: boolean; reasons: string[]; cooling_off: boolean; open_risk_pct: number }
   open_trades: Open[]
@@ -110,6 +111,7 @@ export default function Brief() {
                   {data.setups.map((s) => (
                     <li key={s.symbol} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                       <div><Link to={`/stock/${s.symbol}`} className="font-semibold text-navy hover:text-brand">{s.symbol}</Link><span className="ml-2 text-slate-500">{s.label}</span></div>
+                      <div className="basis-full"><NewsChip news={s.news} /></div>
                       <div className="num text-xs text-slate-600">stop ₹{num(s.risk.stop)} · target ₹{num(s.risk.target)} · {s.risk.shares} shares · max loss {inr(s.risk.max_loss)}</div>
                     </li>
                   ))}
@@ -124,6 +126,7 @@ export default function Brief() {
                   {data.open_trades.map((t, i) => (
                     <li key={i} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                       <div><Link to={`/stock/${t.symbol}`} className="font-semibold text-navy hover:text-brand">{t.symbol}</Link> <Badge tone={t.source === 'Paper' ? 'slate' : 'blue'}>{t.source}</Badge></div>
+                      <div className="basis-full"><NewsChip news={t.news} /></div>
                       <div className="num text-xs text-slate-600">now ₹{num(t.last)} · <span className={colour(t.r)}>{t.r == null ? '–' : `${t.r > 0 ? '+' : ''}${t.r}R`}</span> · stop {t.to_stop_pct == null ? '–' : `${t.to_stop_pct}% away`} · target {t.to_target_pct == null ? '–' : `${t.to_target_pct}% away`}</div>
                     </li>
                   ))}

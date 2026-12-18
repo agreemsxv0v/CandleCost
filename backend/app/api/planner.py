@@ -53,6 +53,12 @@ def check_plan(body: PlanIn, db: Session = Depends(get_db)):
         checks.append(_check("Stop is not tighter than 1× average daily range", mult >= 1, f"Stop is {mult:.1f}× the 14-day ATR ({atr}) away; a normal day's swing could trigger it", warn=mult >= 0.7))
     for label, level, detail in limits.trade_checks(db, card["position_value"]):
         checks.append({"label": label, "level": level, "detail": detail})
+    from app.services import news
+    nf = news.flag_for(stock.symbol)
+    if nf and nf["flag"] == "caution":
+        checks.append({"label": "No worrying headlines in the last 3 days", "level": "warn", "detail": "Read these first: " + "; ".join(nf["top"])[:200] + " (a flag, not a prediction)"})
+    else:
+        checks.append({"label": "No worrying headlines in the last 3 days", "level": "ok", "detail": "none found" if nf else "not checked yet (the nightly update checks stocks that pass the rules)"})
     worst = "fail" if any(c["level"] == "fail" for c in checks) else "warn" if any(c["level"] == "warn" for c in checks) else "ok"
     return {"symbol": stock.symbol, "name": stock.name, "currency": stock.currency, "last_close": last, "atr": atr, "capital": cfg.capital,
             "card": card, "checks": checks, "overall": worst}

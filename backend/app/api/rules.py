@@ -27,6 +27,7 @@ def rules():
             {"label": "Daily / weekly loss limit", "value": f"{c.max_daily_loss_pct:g}% / {c.max_weekly_loss_pct:g}%", "note": "Share of capital, from closed Journal trades", "env": "MAX_DAILY_LOSS_PCT"},
             {"label": "Max open positions", "value": f"{c.max_open_positions}", "note": "Journal trades not yet closed", "env": "MAX_OPEN_POSITIONS"},
             {"label": "Max money in positions", "value": f"{c.max_total_exposure_pct:g}%", "note": "Share of capital across open trades", "env": "MAX_TOTAL_EXPOSURE_PCT"},
+            {"label": "News check", "value": "on" if c.news_enabled else "off", "note": "A caution flag from free headlines (Google News). Never changes a rule, setup or the risk card", "env": "NEWS_ENABLED"},
             {"label": "Telegram alerts", "value": "on" if (c.telegram_bot_token and c.telegram_chat_id) else "not set up", "note": "Create a bot with BotFather, then put TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in backend/.env and restart", "env": "TELEGRAM_BOT_TOKEN"},
         ],
         "planned": [

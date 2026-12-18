@@ -81,6 +81,15 @@ def build_events(db: Session, today: date | None = None, scan_today: dict | None
         for r in scan_today.get("setups", []):
             add(f"setup-{r['symbol']}-{scan_today['as_of']}", "info", f"Buy setup: {r['symbol']}", f"{r['setup']['label']}. Check the risk card before acting.", scan_today["as_of"])
 
+    # 4b. negative headlines on stocks you hold or could buy (a flag only)
+    from app.services import news
+    held = [t.symbol for t in db.scalars(select(JournalTrade).where(JournalTrade.exit_price.is_(None))).all()] + \
+           [t.symbol for t in db.scalars(select(PaperTrade).where(PaperTrade.status == "open")).all()] + \
+           ([r["symbol"] for r in scan_today.get("setups", [])] if scan_today else [])
+    for sym, f in news.flags_for(list(dict.fromkeys(held))).items():
+        if f and f["flag"] == "caution":
+            add(f"news-{sym}-{today}", "warn", f"Negative news: {sym}", ("; ".join(f["top"]) or "Several negative headlines")[:180] + " (a flag, not a prediction)", today)
+
     # 5. data health
     run = db.scalar(select(PipelineRun).order_by(PipelineRun.id.desc()).limit(1))
     if run and run.status in ("failed", "partial"):

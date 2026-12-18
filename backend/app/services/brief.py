@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api import scanner
 from app.db.models import JournalTrade, PaperTrade, PipelineRun, PriceDaily
-from app.services import alerts, indices, limits, paper
+from app.services import alerts, indices, limits, news, paper
 from app.services.alerts import _last_close
 
 
@@ -33,6 +33,9 @@ def build(db: Session) -> dict:
     closed_all = db.scalars(select(PaperTrade).where(PaperTrade.status == "closed")).all()
     pending = db.scalars(select(PaperTrade).where(PaperTrade.status == "pending")).all()
     n = idx.get("NIFTY50"); v = idx.get("INDIAVIX")
+    nf = news.flags_for([r["symbol"] for r in scan["setups"]] + [t["symbol"] for t in j_open + p_open])
+    for t in j_open + p_open:
+        t["news"] = nf.get(t["symbol"])
     return {
         "today": str(today), "prices_as_of": str(newest) if newest else None,
         "data": {"last_run_status": run.status if run else None, "last_run_failed": run.failed if run else "", "stale": scan["gate"]["freshness"]["stale"]},
@@ -40,7 +43,7 @@ def build(db: Session) -> dict:
                    "nifty": {"value": n["value"], "change_pct": n["change_pct"], "above50": n["above50"], "above200": n["above200"], "from_high_pct": n["from_high_pct"]} if n else None,
                    "vix": {"value": v["value"], "change_pct": v["change_pct"]} if v else None},
         "gate": scan["gate"],
-        "setups": [{"symbol": r["symbol"], "label": r["setup"]["label"], "risk": r["risk"], "price": r["price"]} for r in scan["setups"]],
+        "setups": [{"symbol": r["symbol"], "label": r["setup"]["label"], "risk": r["risk"], "price": r["price"], "news": nf.get(r["symbol"])} for r in scan["setups"]],
         "passes": [r["symbol"] for r in scan["passes"]],
         "limits": limits.portfolio_state(db),
         "open_trades": j_open + p_open,

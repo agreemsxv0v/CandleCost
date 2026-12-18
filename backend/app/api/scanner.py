@@ -9,7 +9,7 @@ from app.api.deps import current_user
 from app.db.models import PriceDaily, Stock
 from app.db.session import get_db
 from app.config import get_settings
-from app.services import candles, pipeline, risk, screener, setups
+from app.services import candles, news, pipeline, risk, screener, setups
 
 router = APIRouter(prefix="/scanner", tags=["scanner"], dependencies=[Depends(current_user)])
 
@@ -89,6 +89,10 @@ def today(market: Literal["IN", "US", "ALL"] = Query("IN"), db: Session = Depend
     pct200 = round(100 * sum(a200) / len(a200)) if a200 else None
     mood = None if pct50 is None else "Risk-on" if pct50 >= 60 else "Mixed" if pct50 >= 40 else "Risk-off"
     dates = [r["as_of"] for r in rows if r["as_of"]]
+    news_flags = news.flags_for([r["symbol"] for r in judged if r["verdict"] in ("Pass", "Watch") or r.get("setup")])
+    for r in judged:
+        if r["symbol"] in news_flags:
+            r["news"] = news_flags[r["symbol"]]        # a caution flag only; it never changes a verdict or a setup
     gate = pipeline.gate(db)       # stale or unchecked data: never show buy ideas, say why instead
     return {"as_of": max(dates) if dates else None, "scanned": len(judged), "unjudged": len(rows) - len(judged), "gate": gate,
             "setups": [] if gate["blocked"] else [r for r in judged if r.get("setup")],

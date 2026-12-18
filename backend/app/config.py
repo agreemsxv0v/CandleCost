@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     data_encryption_key: str = ""
     # Extra allowed browser origins for a hosted site, comma separated, e.g. https://app.example.com
     cors_origins: str = ""
+    # News check (a caution flag from free headlines). Switch off to never contact the news source.
+    news_enabled: bool = True
+    news_cache_hours: int = 6
     # Daily pipeline: how many times a failing step is tried, and the pause between tries (seconds).
     pipeline_retries: int = 3
     pipeline_retry_delay_s: int = 20

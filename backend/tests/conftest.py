@@ -9,6 +9,10 @@ os.environ["DATABASE_URL"] = f"sqlite:///{_tmp.as_posix()}"
 os.environ["SECRET_KEY"] = "test-secret-key-test-secret-key-test-secret-key"
 os.environ["ADMIN_USERNAME"] = "tester"
 os.environ["PIPELINE_RETRY_DELAY_S"] = "0"  # do not wait between retries in tests
+# Real credentials in backend/.env must never reach the tests: an empty value here overrides the .env file.
+for _k in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "UPSTOX_ANALYTICS_TOKEN"):
+    os.environ[_k] = ""
+os.environ["NEWS_ENABLED"] = "false"  # tests must never contact the news source; news tests use a fake one
 os.environ["BACKUP_ENABLED"] = "false"  # tests must not write backups into the real data folder
 from app.security import hash_password  # noqa: E402
 
@@ -56,6 +60,8 @@ def isolated_state(tmp_path, monkeypatch):
     from app.services import alerts, pipeline
     monkeypatch.setattr(pipeline, "STATE_FILE", tmp_path / "pipeline_state.json")
     monkeypatch.setattr(alerts, "SENT_FILE", tmp_path / "alerts_sent.json")
+    from app.services import news
+    monkeypatch.setattr(news, "CACHE_FILE", tmp_path / "news.json")
 
 
 @pytest.fixture(autouse=True)

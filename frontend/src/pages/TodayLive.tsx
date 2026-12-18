@@ -1,5 +1,6 @@
 import type { IndexRow } from '../components/MarketStrip'
 import BacktestCard from '../components/BacktestCard'
+import { NewsChip, type NewsFlagData } from '../components/NewsFlag'
 import { PatternChips, type Pattern } from '../components/PatternList'
 import { ArrowUpRight, Sparkles, Target } from 'lucide-react'
 import { useState } from 'react'
@@ -18,6 +19,7 @@ interface Pick {
   setup?: Setup | null
   risk: Risk | null
   candles: Pattern[]
+  news?: NewsFlagData | null
   symbol: string; name: string; exchange: string; currency: string; price: number; as_of: string; change_pct: number | null; spark: number[]
   vol_ratio: number | null; below_high_pct: number | null; rs: number | null; met: number; total: number; verdict: string; rules: Rule[]
 }
@@ -64,6 +66,7 @@ function PickCard({ p, rank }: { p: Pick; rank?: number }) {
         <div><div className="text-xs text-slate-500">As of</div><div className="num font-semibold text-navy">{p.as_of.slice(5)}</div></div>
       </div>
       <PatternChips items={p.candles ?? []} />
+      <NewsChip news={p.news} />
       {p.setup && (
         <div className="mt-3 rounded-lg border border-green-300/60 bg-green-50 p-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-green-800"><Badge tone="green">Buy setup</Badge>{p.setup.label}</div>
