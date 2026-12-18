@@ -88,6 +88,12 @@ def build_events(db: Session, today: date | None = None, scan_today: dict | None
     newest = db.scalar(select(func.max(PriceDaily.date)))
     if newest and (today - newest).days > STALE_DAYS:
         add(f"stale-{today}", "warn", "Prices look out of date", f"The newest stored price is from {newest}.", today)
+    from app.services import backup
+    bk = backup.last_status()
+    if bk and not bk.get("ok"):
+        add(f"backup-{bk.get('file')}", "critical", "Backup could not be restored", "The newest backup failed its restore test. Check DATA_ENCRYPTION_KEY and the disk.", today)
+    elif bk and bk.get("copy_error"):
+        add(f"backup-copy-{bk.get('file')}", "warn", "Backup copy failed", "The off-machine copy of your backup could not be written. Check BACKUP_COPY_DIR.", today)
     order = {"critical": 0, "warn": 1, "info": 2}
     ev.sort(key=lambda e: (order[e["level"]], e["when"]), reverse=False)
     return ev

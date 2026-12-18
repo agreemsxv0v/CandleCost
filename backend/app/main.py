@@ -1,8 +1,10 @@
 import asyncio
 from contextlib import asynccontextmanager
 from datetime import time
+from pathlib import Path
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -65,3 +67,24 @@ def live():
 def ready(db: Session = Depends(get_db)):
     db.execute(text("SELECT 1"))
     return {"status": "ready", "database": "ok"}
+
+
+def _serve_site() -> None:
+    """When STATIC_DIR points at the built website, serve it from here, so the app is one address on one port."""
+    root = Path(_cfg.static_dir).resolve() if _cfg.static_dir else None
+    if not root or not (root / "index.html").is_file():
+        return
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def site(path: str):
+        if path.startswith(("api/", "health/")) or path in ("api", "docs", "openapi.json"):
+            raise HTTPException(404)
+        f = (root / path).resolve()
+        if path and f.is_file() and root in f.parents:     # a real file inside the site folder (never outside it)
+            return FileResponse(f, headers={"Cache-Control": "public, max-age=31536000, immutable"} if path.startswith("assets/") else {})
+        if path.startswith("assets/") or Path(path).suffix:  # a missing script/image is a 404, not the app page
+            raise HTTPException(404)
+        return FileResponse(root / "index.html")           # any other address: the app's own router decides
+
+
+_serve_site()

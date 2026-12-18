@@ -18,3 +18,6 @@ API docs: http://localhost:8000/docs  ·  tests: `.venv\Scripts\python -m pytest
 - `GET/POST /stocks`, `GET/DELETE /stocks/{symbol}`, `POST /stocks/{symbol}/refresh`
 - `GET /stocks/{symbol}/candles?range=1w|1m|3m|6m|1y|all` (candles + SMA/RSI/ATR/MACD)
 - `GET /health/live`, `GET /health/ready`
+
+## Running it all the time
+See [docs/DEPLOY.md](../docs/DEPLOY.md): Docker, HTTPS on your phone with Tailscale, backups and restore.

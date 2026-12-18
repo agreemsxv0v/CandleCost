@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     # Extra allowed browser origins for a hosted site, comma separated, e.g. https://app.example.com
     cors_origins: str = ""
     backup_enabled: bool = True
+    # Also copy each encrypted backup to this folder (e.g. a cloud-synced folder or USB drive), so a copy lives off this machine.
+    backup_copy_dir: str = ""
+    # Folder holding the built website (frontend/dist). When set, the API serves the app itself: one address, one port, no CORS.
+    static_dir: str = ""
     backup_keep: int = 14
     app_name: str = "CandleCost"
     max_login_failures: int = 5

@@ -1,0 +1,17 @@
+services:
+  candlecost:
+    build: .
+    image: candlecost:latest
+    restart: unless-stopped
+    # Reachable only from this machine. Tailscale (see docs/DEPLOY.md) gives it a private HTTPS address for your phone.
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - backend/.env              # secrets live here only; never copied into the image
+    environment:
+      TZ: Asia/Kolkata
+    volumes:
+      - candlecost-data:/app/data         # database, backups, alert history
+      # - /path/to/synced/folder:/offsite  # then set BACKUP_COPY_DIR=/offsite in backend/.env
+volumes:
+  candlecost-data:

@@ -26,6 +26,29 @@ def next_run(now: datetime, at: time) -> datetime:
     return run
 
 
+def last_due(now: datetime, at: time) -> datetime:
+    """The most recent scheduled update time (a weekday at `at`, IST) that is not after `now`."""
+    now = now.astimezone(IST)
+    run = now.replace(hour=at.hour, minute=at.minute, second=0, microsecond=0)
+    if run > now:
+        run -= timedelta(days=1)
+    while run.weekday() >= 5:
+        run -= timedelta(days=1)
+    return run
+
+
+def missed_update(now: datetime, at: time) -> bool:
+    """True when the machine was off or asleep at update time and no run has happened since."""
+    due = last_due(now, at)
+    with SessionLocal() as db:
+        latest = db.scalar(select(PipelineRun.started_at).order_by(PipelineRun.started_at.desc()).limit(1))
+    if latest is None:
+        return False                                     # brand new install: nothing to catch up on
+    if latest.tzinfo is None:
+        latest = latest.replace(tzinfo=timezone.utc)
+    return latest < due
+
+
 def begin_run(trigger: str) -> int:
     with SessionLocal() as db:
         run = PipelineRun(trigger=trigger)
@@ -91,6 +114,12 @@ def update_all(trigger: str = "nightly", run_id: int | None = None) -> dict:
 
 
 async def run_forever(at: time) -> None:
+    if missed_update(datetime.now(IST), at):
+        log.warning("The scheduled update was missed (machine off or asleep). Running it now.")
+        try:
+            await asyncio.to_thread(update_all, "catch-up")
+        except Exception:
+            log.exception("Catch-up update crashed")
     while True:
         run = next_run(datetime.now(IST), at)
         log.info("Next price update at %s", run.isoformat())
