@@ -90,3 +90,10 @@ def test_indices_endpoint_needs_login_and_returns_a_list(client, authed):
     assert client.get("/api/v1/market/indices", headers={"Authorization": "Bearer garbage"}).status_code == 401
     r = authed.get("/api/v1/market/indices")
     assert r.status_code == 200 and r.json() == []
+
+
+def test_backtest_endpoint_requires_login_and_returns_state(authed):
+    r = authed.get("/api/v1/backtest/setups")
+    assert r.status_code == 200 and r.json()["running"] is False
+    authed.headers["Authorization"] = "Bearer garbage"
+    assert authed.get("/api/v1/backtest/setups").status_code == 401

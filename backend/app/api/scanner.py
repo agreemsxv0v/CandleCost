@@ -9,7 +9,7 @@ from app.api.deps import current_user
 from app.db.models import PriceDaily, Stock
 from app.db.session import get_db
 from app.config import get_settings
-from app.services import candles, risk, screener
+from app.services import candles, risk, screener, setups
 
 router = APIRouter(prefix="/scanner", tags=["scanner"], dependencies=[Depends(current_user)])
 
@@ -59,7 +59,9 @@ def build_scan(db: Session, market: str) -> list[dict]:
             if rules is None:
                 out.append({**base, "verdict": "No data", "met": 0, "total": 8, "rules": [], "note": f"Needs {screener.T['min_bars']} days of prices, has {len(df)}."})
             else:
-                out.append({**base, "verdict": screener.verdict(rules), "met": sum(r.ok for r in rules), "total": len(rules),
+                v = screener.verdict(rules)
+                base["setup"] = setups.detect_setup(df, v, base["candles"]) if group == "IN" else None
+                out.append({**base, "verdict": v, "met": sum(r.ok for r in rules), "total": len(rules),
                             "rules": [r.__dict__ for r in rules], "note": None})
     order = {"Pass": 0, "Watch": 1, "Fail": 2, "No data": 3}
     out.sort(key=lambda r: (order[r["verdict"]], -r["met"], -(r["rs"] or 0)))
@@ -88,5 +90,6 @@ def today(market: Literal["IN", "US", "ALL"] = Query("IN"), db: Session = Depend
     mood = None if pct50 is None else "Risk-on" if pct50 >= 60 else "Mixed" if pct50 >= 40 else "Risk-off"
     dates = [r["as_of"] for r in rows if r["as_of"]]
     return {"as_of": max(dates) if dates else None, "scanned": len(judged), "unjudged": len(rows) - len(judged),
+            "setups": [r for r in judged if r.get("setup")],
             "passes": [r for r in judged if r["verdict"] == "Pass"], "watch": [r for r in judged if r["verdict"] == "Watch"],
             "funnel": funnel, "breadth": {"above50": pct50, "above200": pct200, "mood": mood}}

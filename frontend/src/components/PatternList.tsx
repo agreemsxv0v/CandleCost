@@ -10,7 +10,7 @@ export function PatternChips({ items }: { items: Pattern[] }) {
   return (
     <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
       <span className="text-slate-500">Candles:</span>
-      {items.slice(0, 3).map((p) => (
+      {items.filter((p, i, a) => a.findIndex((q) => q.name === p.name) === i).slice(0, 3).map((p) => (
         <span key={p.name + p.date} title={`${p.note} (${day(p.date)}, strength ${p.strength}/100)`}><Badge tone={tone[p.bias]}>{p.name}</Badge></span>
       ))}
     </div>
