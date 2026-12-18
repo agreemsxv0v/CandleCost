@@ -59,6 +59,29 @@ def trend_pass_flags(frames: dict[str, pd.DataFrame]) -> dict[str, pd.Series]:
     return flags
 
 
+def walk(df: pd.DataFrame, j: int, entry: float, stop: float, target: float) -> tuple[float, str, int] | None:
+    """Follow a trade entered at the open of bar j. Returns (exit price, reason, exit bar) or None while it is still open.
+    A day that touches both levels counts as a stop. A gap through a level exits at that day's open."""
+    end = j + MAX_HOLD - 1
+    for k in range(j, min(end, len(df) - 1) + 1):
+        o, h, l = float(df["open"].iloc[k]), float(df["high"].iloc[k]), float(df["low"].iloc[k])
+        if k > j and o <= stop:
+            return o, "stop", k
+        if l <= stop:
+            return stop, "stop", k
+        if k > j and o >= target:
+            return o, "target", k
+        if h >= target:
+            return target, "target", k
+    if end > len(df) - 1:
+        return None                                               # still open: not enough days yet
+    return float(df["close"].iloc[end]), "time", end
+
+
+def trade_r(entry: float, exit_px: float, risk: float, charges_pct: float) -> float:
+    return (exit_px - entry) / risk - charges_pct / 100 * entry / risk
+
+
 def simulate(df: pd.DataFrame, i: int, atr_i: float, cfg) -> dict | None:
     """Trade signalled at the close of bar i. None if the trade is not fully resolved yet or cannot be formed."""
     j = i + 1
@@ -66,27 +89,12 @@ def simulate(df: pd.DataFrame, i: int, atr_i: float, cfg) -> dict | None:
         return None
     entry = float(df["open"].iloc[j])
     risk = atr_i * cfg.atr_stop_multiple
-    stop, target = entry - risk, entry + risk * cfg.reward_risk
-    end = j + MAX_HOLD - 1
-    exit_px, reason, k_exit = None, None, None
-    for k in range(j, min(end, len(df) - 1) + 1):
-        o, h, l = float(df["open"].iloc[k]), float(df["high"].iloc[k]), float(df["low"].iloc[k])
-        if k > j and o <= stop:
-            exit_px, reason = o, "stop"
-        elif l <= stop:
-            exit_px, reason = stop, "stop"
-        elif k > j and o >= target:
-            exit_px, reason = o, "target"
-        elif h >= target:
-            exit_px, reason = target, "target"
-        if exit_px is not None:
-            k_exit = k; break
-    if exit_px is None:
-        if end > len(df) - 1:
-            return None                                           # still open: leave it out rather than guess
-        exit_px, reason, k_exit = float(df["close"].iloc[end]), "time", end
-    r = (exit_px - entry) / risk - cfg.charges_pct / 100 * entry / risk
-    return {"r": r, "reason": reason, "days": k_exit - j + 1, "entry_date": df["date"].iloc[j], "exit_idx": k_exit, "ret_pct": (exit_px / entry - 1) * 100}
+    res = walk(df, j, entry, entry - risk, entry + risk * cfg.reward_risk)
+    if res is None:
+        return None
+    exit_px, reason, k_exit = res
+    return {"r": trade_r(entry, exit_px, risk, cfg.charges_pct), "reason": reason, "days": k_exit - j + 1, "entry_date": df["date"].iloc[j],
+            "exit_idx": k_exit, "ret_pct": (exit_px / entry - 1) * 100}
 
 
 def stats(trades: list[dict]) -> dict:

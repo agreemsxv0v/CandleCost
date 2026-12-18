@@ -65,6 +65,31 @@ class JournalTrade(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
+class PaperTrade(Base):
+    """A practice trade followed by the app: entered at the next day's open, then stop / target / 20-day limit, exactly like the back-test."""
+    __tablename__ = "paper_trades"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(32), index=True)
+    setup_type: Mapped[str] = mapped_column(String(16), default="Manual")      # Pullback | Breakout | Manual
+    setup_label: Mapped[str] = mapped_column(String(80), default="")
+    signal_date: Mapped[date] = mapped_column(Date)                              # the close the idea was seen on
+    atr: Mapped[float] = mapped_column(Float)                                    # 14-day ATR at the signal
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)   # pending | open | closed
+    entry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    entry_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    stop: Mapped[float | None] = mapped_column(Float, nullable=True)
+    target: Mapped[float | None] = mapped_column(Float, nullable=True)
+    shares: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    exit_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    exit_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    exit_reason: Mapped[str | None] = mapped_column(String(12), nullable=True)   # stop | target | time | skipped
+    days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    r_multiple: Mapped[float | None] = mapped_column(Float, nullable=True)
+    pnl: Mapped[float | None] = mapped_column(Float, nullable=True)              # rupees, after charges
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class PipelineRun(Base):
     """One price-update run, scheduled or started by hand, so failures are visible later."""
     __tablename__ = "pipeline_runs"

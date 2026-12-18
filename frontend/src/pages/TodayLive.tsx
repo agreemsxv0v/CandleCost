@@ -3,6 +3,7 @@ import BacktestCard from '../components/BacktestCard'
 import { PatternChips, type Pattern } from '../components/PatternList'
 import { ArrowUpRight, Sparkles, Target } from 'lucide-react'
 import { useState } from 'react'
+import { api } from '../api'
 import { Link } from 'react-router-dom'
 import DataState from '../components/DataState'
 import { Badge, Card, PageHeader, money } from '../components/ui'
@@ -29,6 +30,13 @@ const MARKETS: { id: Market; label: string }[] = [{ id: 'IN', label: 'India' }, 
 const moodTone = (m: string | null) => (m === 'Risk-on' ? 'green' : m === 'Risk-off' ? 'red' : 'amber')
 
 function PickCard({ p, rank }: { p: Pick; rank?: number }) {
+  const [paperMsg, setPaperMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [paperBusy, setPaperBusy] = useState(false)
+  async function paperTrade() {
+    setPaperBusy(true); setPaperMsg(null)
+    try { await api('/paper', { method: 'POST', body: JSON.stringify({ symbol: p.symbol }) }); setPaperMsg({ ok: true, text: 'Added. It enters at the next day\u2019s open.' }) } catch (e) { setPaperMsg({ ok: false, text: (e as Error).message }) }
+    setPaperBusy(false)
+  }
   const up = (p.change_pct ?? 0) >= 0
   const missed = p.rules.filter((r) => !r.ok)
   return (
@@ -76,7 +84,9 @@ function PickCard({ p, rank }: { p: Pick; rank?: number }) {
         </div>
       )}
       {p.risk && p.exchange !== 'US' && (
-        <div className="mt-3 flex justify-end">
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+          {paperMsg && <span role={paperMsg.ok ? 'status' : 'alert'} className={`mr-auto text-xs ${paperMsg.ok ? 'text-green-700' : 'text-red-700'}`}>{paperMsg.text}{paperMsg.ok && <> <Link to="/paper" className="underline">View</Link></>}</span>}
+          <button onClick={paperTrade} disabled={paperBusy || paperMsg?.ok} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium transition hover:border-brand hover:text-brand active:scale-95 disabled:opacity-60">{paperBusy ? 'Adding…' : p.setup ? 'Paper trade this setup' : 'Paper trade'}</button>
           <Link to={`/planner?ticker=${p.symbol}`} className="flex items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-xs font-medium text-[#fff] transition hover:-translate-y-0.5 hover:shadow-lg hover:brightness-110 active:scale-95"><Target size={13} />Plan this trade</Link>
         </div>
       )}

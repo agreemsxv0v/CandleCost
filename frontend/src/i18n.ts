@@ -15,6 +15,7 @@ const hi: Record<string, string> = {
   'Journal & review': 'जर्नल और समीक्षा',
   'Scorecard & models': 'स्कोरकार्ड और मॉडल',
   'Long-term': 'दीर्घकालिक',
+  'Paper trading': 'पेपर ट्रेडिंग',
   'Pipeline health': 'पाइपलाइन स्थिति',
   'Settings': 'सेटिंग्स',
   'Personal research tool': 'व्यक्तिगत शोध उपकरण',

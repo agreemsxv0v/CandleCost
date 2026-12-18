@@ -60,6 +60,12 @@ def update_all(trigger: str = "nightly", run_id: int | None = None) -> dict:
                     refresh_indices(idb, UpstoxSource(get_settings().upstox_analytics_token))
         except Exception:
             log.exception("Index update failed")
+        try:  # practice trades follow the new candles
+            from app.services import paper
+            with SessionLocal() as pdb:
+                paper.update(pdb)
+        except Exception:
+            log.exception("Paper trade update failed")
         status = "failed" if done == 0 and failed else "partial" if failed else "ok"
     except Exception:
         log.exception("Price update crashed")

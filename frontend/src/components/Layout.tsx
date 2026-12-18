@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { KeyRound, BarChart3, Hourglass, HeartPulse, NotebookPen, Scale, ScanSearch, Search, Settings, Star, Target, type LucideIcon } from 'lucide-react'
+import { KeyRound, FlaskConical, BarChart3, Hourglass, HeartPulse, NotebookPen, Scale, ScanSearch, Search, Settings, Star, Target, type LucideIcon } from 'lucide-react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import PasswordDialog from './PasswordDialog'
 import CCLogo from './CCLogo'
@@ -18,6 +18,7 @@ const nav: [string, string, LucideIcon][] = [
   ['/scanner', 'Rules scanner', ScanSearch],
   ['/planner', 'Trade planner & risk', Scale],
   ['/journal', 'Journal & review', NotebookPen],
+  ['/paper', 'Paper trading', FlaskConical],
   ['/scorecard', 'Scorecard & models', BarChart3],
   ['/long-term', 'Long-term', Hourglass],
   ['/pipeline', 'Pipeline health', HeartPulse],
