@@ -90,6 +90,22 @@ def build_events(db: Session, today: date | None = None, scan_today: dict | None
         if f and f["flag"] == "caution":
             add(f"news-{sym}-{today}", "warn", f"Negative news: {sym}", ("; ".join(f["top"]) or "Several negative headlines")[:180] + " (a flag, not a prediction)", today)
 
+    # 4c. long-term weekly track (Friday to Sunday only, once per week, so a half-finished week cannot cause noise)
+    if today.weekday() >= 4:
+        from app.services import longterm
+        lt = longterm.summary(db)
+        week = today.isocalendar()[:2]
+        wk = f"{week[0]}w{week[1]}"
+        rows = {r["symbol"]: r for r in lt["rows"]}
+        for t in db.scalars(select(JournalTrade).where(JournalTrade.exit_price.is_(None))).all():
+            r = rows.get(t.symbol)
+            if r and r["price"] < r["ma30"]:
+                add(f"lt-below-{t.symbol}-{wk}", "warn", f"Long-term check: {t.symbol} is below its 30-week average",
+                    f"Price {r['price']} against {r['ma30']}. If this is a long-term holding, this is the weekly review point.", today)
+        fresh = [r["symbol"] for r in lt["rows"] if r["candidate"] and r["weeks_in_stage"] <= 1]
+        if fresh:
+            add(f"lt-new-{wk}", "info", "New long-term candidates this week", ", ".join(fresh[:6]) + ". A trend flag, not a prediction: read the business first.", today)
+
     # 5. data health
     from app.services import pipeline
     last = pipeline.last_result()

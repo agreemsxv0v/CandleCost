@@ -84,6 +84,14 @@ def update_all(trigger: str = "nightly", run_id: int | None = None) -> dict:
             alerts.notify(adb, scan_today)
     except Exception:
         log.exception("Alerts failed")
+    try:  # about once a week: the business numbers behind the long-term track
+        from app.config import get_settings
+        from app.services import longterm
+        if get_settings().fundamentals_enabled and longterm.fundamentals_due():
+            with SessionLocal() as fdb:
+                longterm.refresh_fundamentals(fdb)
+    except Exception:
+        log.exception("Fundamentals refresh failed")
     try:
         make_backup()  # encrypted copy of the database after every update
     except Exception:

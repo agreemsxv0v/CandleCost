@@ -11,7 +11,7 @@ const Planner = lazy(() => import('./pages/PlannerEntry'))
 const Journal = lazy(() => import('./pages/JournalEntry'))
 const Scorecard = lazy(() => import('./pages/Scorecard'))
 const Pipeline = lazy(() => import('./pages/PipelineEntry'))
-const LongTerm = lazy(() => import('./pages/LongTerm'))
+const LongTerm = lazy(() => import('./pages/LongTermEntry'))
 const Settings = lazy(() => import('./pages/Settings'))
 const PaperTrading = lazy(() => import('./pages/PaperTrading'))
 const Brief = lazy(() => import('./pages/Brief'))
@@ -21,7 +21,7 @@ import { useAuth } from './auth'
 const loaders = [
   () => import('./pages/TodayEntry'), () => import('./pages/WatchlistEntry'), () => import('./pages/StockDetailEntry'), () => import('./pages/ScannerEntry'),
   () => import('./pages/PlannerEntry'), () => import('./pages/JournalEntry'), () => import('./pages/Scorecard'), () => import('./pages/PipelineEntry'),
-  () => import('./pages/LongTerm'), () => import('./pages/Settings'),
+  () => import('./pages/LongTermEntry'), () => import('./pages/Settings'),
 ]
 
 export default function App() {

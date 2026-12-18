@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     # News check (a caution flag from free headlines). Switch off to never contact the news source.
     news_enabled: bool = True
     news_cache_hours: int = 6
+    # Long-term track: refresh Yahoo's free summary numbers (valuation, debt, growth) about once a week. False = never contact Yahoo for them.
+    fundamentals_enabled: bool = True
     # Daily pipeline: how many times a failing step is tried, and the pause between tries (seconds).
     pipeline_retries: int = 3
     pipeline_retry_delay_s: int = 20

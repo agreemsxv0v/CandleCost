@@ -12,6 +12,7 @@ os.environ["PIPELINE_RETRY_DELAY_S"] = "0"  # do not wait between retries in tes
 # Real credentials in backend/.env must never reach the tests: an empty value here overrides the .env file.
 for _k in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "UPSTOX_ANALYTICS_TOKEN"):
     os.environ[_k] = ""
+os.environ["FUNDAMENTALS_ENABLED"] = "false"
 os.environ["NEWS_ENABLED"] = "false"  # tests must never contact the news source; news tests use a fake one
 os.environ["BACKUP_ENABLED"] = "false"  # tests must not write backups into the real data folder
 from app.security import hash_password  # noqa: E402

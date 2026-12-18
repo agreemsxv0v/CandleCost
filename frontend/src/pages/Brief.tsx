@@ -14,6 +14,7 @@ interface Open { news?: NewsFlagData | null; source: string; symbol: string; ent
 interface Closed { symbol: string; reason: string | null; date: string | null; r: number | null; pnl: number | null }
 interface Data {
   today: string; prices_as_of: string | null; telegram: boolean
+  longterm?: { as_of: string | null; candidates: number; counts: Record<string, number>; nifty: { stage_name: string; ret26: number } | null }
   gate: { blocked: boolean; reasons: string[] }
   data: { last_run_status: string; last_run_failed: string; stale: boolean }
   market: { mood: string; above50: number; above200: number; nifty?: { value: number; change_pct: number } | null; vix?: { value: number; change_pct: number } | null }
@@ -119,6 +120,12 @@ export default function Brief() {
               )}
               <p className="mt-2 text-xs text-slate-500">Past back-test: no edge over random entries. Treat these as ideas to check, not signals.</p>
             </Card>
+
+            {data.longterm && (
+              <Card title="Long-term (weekly)" right={<Link to="/long-term" className="text-xs text-brand hover:underline">Open</Link>}>
+                <p className="text-sm text-slate-600"><b className="text-navy">{data.longterm.candidates}</b> long-term candidate{data.longterm.candidates === 1 ? '' : 's'} · {data.longterm.counts.Advancing ?? 0} advancing · {data.longterm.counts.Declining ?? 0} declining{data.longterm.nifty ? ` · Nifty 50 is ${data.longterm.nifty.stage_name.toLowerCase()}` : ''}. Worth a look once a week, not every day.</p>
+              </Card>
+            )}
 
             <Card title={`Open trades (${data.open_trades.length})`}>
               {data.open_trades.length === 0 ? <p className="text-sm text-slate-500">No open trades.</p> : (

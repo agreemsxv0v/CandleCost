@@ -121,7 +121,7 @@ export default function Layout() {
         <div className="flex flex-wrap items-center justify-between gap-2 glass relative z-10 px-4 py-1.5 text-xs text-slate-500">
           <span className="flex items-center gap-2"><span className="md:hidden"><CCLogo animate={false} className="h-5 w-11" /></span><span className="hidden sm:inline">{config.useMock ? t('Thu 17 Dec 2026 · NSE closed · Nifty 50 above 50-day average') : `${new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} · end-of-day prices`}</span><span className="font-semibold text-navy sm:hidden">{config.appName}</span></span>
           <div className="flex items-center gap-2">
-            <span className="hidden rounded bg-amber-100 px-2 py-0.5 font-semibold text-amber-700 lg:inline">{config.useMock ? t('UI preview: all numbers are random sample data') : t('Live: Today, Watchlist, charts, Scanner, Planner, Journal and Pipeline. Other pages show sample data')}</span>
+            <span className="hidden rounded bg-amber-100 px-2 py-0.5 font-semibold text-amber-700 lg:inline">{config.useMock ? t('UI preview: all numbers are random sample data') : t('Live: real prices and your own records')}</span>
             <button onClick={() => setPalette(true)} aria-label={t('Search')}
               className="flex h-7 items-center gap-2 rounded-md border border-slate-300 px-2 text-slate-500 hover:bg-slate-100 hover:text-brand">
               <Search size={14} /><span className="hidden text-xs sm:inline">{t('Search')}</span>
