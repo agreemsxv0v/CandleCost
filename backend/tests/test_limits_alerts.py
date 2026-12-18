@@ -128,3 +128,27 @@ def test_brief_and_limits_endpoints_need_login_and_have_the_right_shape(authed):
     assert authed.post("/api/v1/alerts/test").status_code == 400                    # Telegram not set up in tests
     authed.headers["Authorization"] = "Bearer garbage"
     assert authed.get("/api/v1/limits").status_code == 401 and authed.get("/api/v1/brief").status_code == 401
+
+
+def test_several_new_events_go_out_as_one_message(db, monkeypatch, tmp_path):
+    monkeypatch.setattr(alerts, "SENT_FILE", tmp_path / "sent.json")
+    monkeypatch.setattr(alerts, "get_settings", lambda: fake_cfg())
+    trade(db, 100, 95, 1000, exit_price=96, exit_date=TODAY)                       # pause-trading event
+    db.add(PipelineRun(trigger="nightly", status="failed", failed="TCS")); db.commit()    # plus a failed-update event
+    posts = []
+    monkeypatch.setattr(alerts.httpx, "post", lambda url, json, timeout: posts.append(json) or SimpleNamespace(status_code=200))
+    r = alerts.notify(db, today=TODAY)
+    assert len(posts) == 1 and r["sent"] >= 2                                      # one Telegram message, several alerts in it
+    assert "Pause trading today" in posts[0]["text"] and "price update" in posts[0]["text"]
+    assert posts[0]["text"].index("Pause trading") < posts[0]["text"].index("price update")     # most serious first
+    assert alerts.notify(db, today=TODAY)["sent"] == 0 and len(posts) == 1           # nothing repeated
+
+
+def test_a_failed_send_is_retried_next_time(db, monkeypatch, tmp_path):
+    monkeypatch.setattr(alerts, "SENT_FILE", tmp_path / "sent.json")
+    monkeypatch.setattr(alerts, "get_settings", lambda: fake_cfg())
+    trade(db, 100, 95, 1000, exit_price=96, exit_date=TODAY)
+    monkeypatch.setattr(alerts, "send_telegram", lambda text: False)
+    assert alerts.notify(db, today=TODAY)["sent"] == 0
+    monkeypatch.setattr(alerts, "send_telegram", lambda text: True)
+    assert alerts.notify(db, today=TODAY)["sent"] >= 1                             # not marked as sent when Telegram refused

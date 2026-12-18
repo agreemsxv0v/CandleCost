@@ -127,8 +127,13 @@ def test_failed_stage_and_gate_alerts(stocks, monkeypatch):
     monkeypatch.setitem(pipeline.RUNNERS, "rules", lambda ctx: (_ for _ in ()).throw(RuntimeError("x")))
     run_pipeline(monkeypatch, FakeSource())
     with SessionLocal() as db:
-        titles = [e["title"] for e in alerts.build_events(db, date(2026, 12, 18))]
-    assert "Daily check failed: Rules" in titles and "Buy ideas hidden: data check failed" in titles
+        ev = alerts.build_events(db, date(2026, 12, 18))
+    titles = [e["title"] for e in ev]
+    gate = next(e for e in ev if e["title"] == "Buy ideas hidden: data check failed")
+    assert "Rules" in gate["text"]
+    assert titles.count("Buy ideas hidden: data check failed") == 1
+    assert not any(t.startswith("Daily check failed") for t in titles)      # same problem, said once
+    assert not any(t == "Last price update had problems" for t in titles)
 
 
 def test_pipeline_endpoint_shows_the_nine_stages_and_the_gate(stocks, monkeypatch):

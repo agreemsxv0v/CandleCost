@@ -91,15 +91,17 @@ def build_events(db: Session, today: date | None = None, scan_today: dict | None
             add(f"news-{sym}-{today}", "warn", f"Negative news: {sym}", ("; ".join(f["top"]) or "Several negative headlines")[:180] + " (a flag, not a prediction)", today)
 
     # 5. data health
+    from app.services import pipeline
+    last = pipeline.last_result()
     run = db.scalar(select(PipelineRun).order_by(PipelineRun.id.desc()).limit(1))
-    if run and run.status in ("failed", "partial"):
+    if run and run.status in ("failed", "partial") and not (last and last["run_id"] == run.id):   # the daily check above already covers this run
         add(f"data-run-{run.id}", "warn", "Last price update had problems", f"Status: {run.status}." + (f" Failed: {run.failed[:80]}" if run.failed else ""), today)
     newest = db.scalar(select(func.max(PriceDaily.date)))
-    from app.services import backup, pipeline
-    last = pipeline.last_result()
+    from app.services import backup
     if last:
+        covered = " ".join(last["gate"]["reasons"])             # the gate message already names these, so do not say it twice
         for st in last["stages"]:
-            if st["status"] == "failed":
+            if st["status"] == "failed" and st["key"] != "final" and f"{st['name']}:" not in covered:
                 add(f"stage-{last['run_id']}-{st['key']}", "warn", f"Daily check failed: {st['name']}", st["detail"][:160], today)
         if last["gate"]["blocked"]:
             add(f"gate-{last['run_id']}", "critical", "Buy ideas hidden: data check failed", "; ".join(last["gate"]["reasons"])[:200], today)
@@ -149,12 +151,18 @@ def notify(db: Session, scan_today: dict | None = None, today: date | None = Non
     today = today or limits.today_ist()
     if not configured():
         return {"configured": False, "sent": 0}
-    sent, n = _sent(), 0
-    for e in build_events(db, today, scan_today):
-        if e["key"] in sent or e["when"] < str(today - timedelta(days=1)):
-            continue
-        icon = {"critical": "🛑", "warn": "⚠️", "info": "ℹ️"}[e["level"]]
-        if send_telegram(f"{icon} CandleCost\n{e['title']}\n{e['text']}"):
-            sent[e["key"]] = str(today); n += 1
+    sent = _sent()
+    new = [e for e in build_events(db, today, scan_today) if e["key"] not in sent and e["when"] >= str(today - timedelta(days=1))]
+    if not new:
+        return {"configured": True, "sent": 0}
+    icon = {"critical": "🛑", "warn": "⚠️", "info": "ℹ️"}
+    if len(new) == 1:
+        e = new[0]; text = f"{icon[e['level']]} CandleCost\n{e['title']}\n{e['text']}"
+    else:                                                       # one message, not a burst: most serious first
+        text = f"CandleCost: {len(new)} things to know\n\n" + "\n\n".join(f"{icon[e['level']]} {e['title']}\n{e['text']}" for e in new)
+    if not send_telegram(text[:4000]):                         # Telegram's limit is 4096 characters
+        return {"configured": True, "sent": 0}
+    for e in new:
+        sent[e["key"]] = str(today)
     _remember(sent, today)
-    return {"configured": True, "sent": n}
+    return {"configured": True, "sent": len(new)}
