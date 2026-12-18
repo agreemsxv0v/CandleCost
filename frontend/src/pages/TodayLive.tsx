@@ -1,3 +1,4 @@
+import type { IndexRow } from '../components/MarketStrip'
 import { PatternChips, type Pattern } from '../components/PatternList'
 import { ArrowUpRight, Sparkles, Target } from 'lucide-react'
 import { useState } from 'react'
@@ -80,6 +81,7 @@ export default function TodayLive() {
   const [market, setMarketState] = useState<Market>(() => (localStorage.getItem('cc-market') as Market) || 'IN')
   const setMarket = (m: Market) => { setMarketState(m); localStorage.setItem('cc-market', m) }
   const { data, error, loading, reload } = useApi<TodayData>(`/scanner/today?market=${market}`)
+  const nifty = useApi<IndexRow[]>('/market/indices').data?.find((i) => i.symbol === 'NIFTY50')
   const h = new Date().getHours()
   const greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
   const max = data?.funnel[0]?.value || 1
@@ -108,7 +110,7 @@ export default function TodayLive() {
                   <div className="num flex items-baseline gap-3"><span className="text-4xl font-bold text-navy"><CountUp value={data.passes.length} /></span><span className="text-sm text-slate-500">of {data.scanned} scanned</span></div>
                   <p className="mt-2 text-xs text-slate-500">
                     Market mood is breadth across your own watchlist: {data.breadth.above50 ?? '–'}% of stocks are above their 50-day average and {data.breadth.above200 ?? '–'}% above their 200-day.
-                    It is not an index reading.
+                    {nifty && market !== 'US' ? ` Nifty 50 closed at ${nifty.value.toLocaleString('en-IN')}, ${nifty.above50 ? 'above' : 'below'} its 50-day and ${nifty.above200 ? 'above' : 'below'} its 200-day average, ${nifty.from_high_pct}% below its 52-week high.` : ''}
                   </p>
                 </div>
                 <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:col-span-2 lg:grid-cols-1">

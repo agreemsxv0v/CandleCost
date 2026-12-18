@@ -71,7 +71,7 @@ HISTORY_URL = "https://api.upstox.com/v3/historical-candle/{key}/days/1/{to}/{fr
 
 
 class UpstoxSource:
-    """NSE end-of-day candles from Upstox (read-only Analytics Token). Prices are NOT split-adjusted."""
+    """NSE end-of-day candles from Upstox (read-only Analytics Token). Prices are as traded, adjusted for splits, bonuses and demergers but not for dividends (checked against NSE closes)."""
 
     name = "upstox"
 
@@ -111,7 +111,11 @@ class UpstoxSource:
     def fetch(self, yf_symbol: str, start: date | None) -> pd.DataFrame:
         if not yf_symbol.endswith(".NS"):
             raise SourceError("Upstox source handles NSE symbols only")
-        key = self._lookup(yf_symbol)["instrument_key"]
+        return self.fetch_key(self._lookup(yf_symbol)["instrument_key"], yf_symbol, start)
+
+    def fetch_key(self, key: str, label: str, start: date | None) -> pd.DataFrame:
+        """Daily candles for any Upstox instrument key (a stock or an index)."""
+        yf_symbol = label
         today = date.today()
         frm = start or today - timedelta(days=5 * 365)
         url = HISTORY_URL.format(key=quote(key, safe=""), to=today.isoformat(), frm=frm.isoformat())

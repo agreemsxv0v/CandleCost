@@ -84,3 +84,9 @@ def test_validation_drops_bad_rows_and_flags_jumps():
     out, issues = clean_candles(df)
     assert list(out["date"]) == [1, 3, 4]            # row 2 had high<low; duplicate date 4 collapsed
     assert any("impossible" in i for i in issues) and any("40%" in i for i in issues)
+
+
+def test_indices_endpoint_needs_login_and_returns_a_list(client, authed):
+    assert client.get("/api/v1/market/indices", headers={"Authorization": "Bearer garbage"}).status_code == 401
+    r = authed.get("/api/v1/market/indices")
+    assert r.status_code == 200 and r.json() == []

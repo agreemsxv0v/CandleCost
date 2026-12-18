@@ -51,6 +51,15 @@ def update_all(trigger: str = "nightly", run_id: int | None = None) -> dict:
                     db.rollback()
                     failed.append(stock.symbol)
                     log.warning("Update failed for %s: %s", stock.symbol, e)
+        try:  # market indices come from Upstox only, so they need the token
+            from app.config import get_settings
+            if get_settings().upstox_analytics_token:
+                from app.services.indices import refresh_indices
+                from app.services.sources import UpstoxSource
+                with SessionLocal() as idb:
+                    refresh_indices(idb, UpstoxSource(get_settings().upstox_analytics_token))
+        except Exception:
+            log.exception("Index update failed")
         status = "failed" if done == 0 and failed else "partial" if failed else "ok"
     except Exception:
         log.exception("Price update crashed")
