@@ -8,6 +8,7 @@ _tmp = Path(tempfile.mkdtemp()) / "test.db"
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp.as_posix()}"
 os.environ["SECRET_KEY"] = "test-secret-key-test-secret-key-test-secret-key"
 os.environ["ADMIN_USERNAME"] = "tester"
+os.environ["PIPELINE_RETRY_DELAY_S"] = "0"  # do not wait between retries in tests
 os.environ["BACKUP_ENABLED"] = "false"  # tests must not write backups into the real data folder
 from app.security import hash_password  # noqa: E402
 
@@ -47,6 +48,14 @@ class FakeSource:
 
     def meta(self, yf_symbol):
         return Meta(name=f"{yf_symbol} Ltd", sector="Tech", currency="INR")
+
+
+@pytest.fixture(autouse=True)
+def isolated_state(tmp_path, monkeypatch):
+    """Saved pipeline results and alert history must not touch (or read) the real data folder."""
+    from app.services import alerts, pipeline
+    monkeypatch.setattr(pipeline, "STATE_FILE", tmp_path / "pipeline_state.json")
+    monkeypatch.setattr(alerts, "SENT_FILE", tmp_path / "alerts_sent.json")
 
 
 @pytest.fixture(autouse=True)

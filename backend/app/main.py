@@ -12,18 +12,21 @@ from sqlalchemy.orm import Session
 from app.api import auth, backtest, brief, journal, market, paper, pipeline, planner, rules, scanner, stocks
 from app.config import get_settings
 from app.db.session import get_db
-from app.services.scheduler import run_forever
+from app.services.scheduler import run_forever, watchdog_forever
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     cfg = get_settings()
-    task = None
+    task = watchdog = None
     if cfg.nightly_update_enabled:
         task = asyncio.create_task(run_forever(time.fromisoformat(cfg.nightly_update_time)))
+        watchdog = asyncio.create_task(watchdog_forever())
     yield
     if task:
         task.cancel()
+    if watchdog:
+        watchdog.cancel()
 
 app = FastAPI(title="CandleCost API", version="0.1.0", lifespan=lifespan)
 _cfg = get_settings()

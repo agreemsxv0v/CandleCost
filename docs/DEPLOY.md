@@ -61,6 +61,7 @@ Database changes are applied automatically on start. Take a backup first if you 
 
 ## 6. Checks
 - `docker compose ps` shows `healthy`.
+- Pipeline health shows the 9 stages of the last run, all green or skipped. If prices fall 2 or more trading days behind, you get a Telegram alert (checked every hour) and buy ideas are hidden until it is fixed.
 - The Daily brief says "Last update OK" and prices are from the last trading day.
 - Settings → "Telegram alerts" says on. Use "Send test alert" on the Daily brief.
 - Back up your encryption key offline, and test one restore.

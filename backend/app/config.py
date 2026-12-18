@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     data_encryption_key: str = ""
     # Extra allowed browser origins for a hosted site, comma separated, e.g. https://app.example.com
     cors_origins: str = ""
+    # Daily pipeline: how many times a failing step is tried, and the pause between tries (seconds).
+    pipeline_retries: int = 3
+    pipeline_retry_delay_s: int = 20
     backup_enabled: bool = True
     # Also copy each encrypted backup to this folder (e.g. a cloud-synced folder or USB drive), so a copy lives off this machine.
     backup_copy_dir: str = ""

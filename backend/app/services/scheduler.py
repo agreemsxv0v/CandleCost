@@ -58,41 +58,20 @@ def begin_run(trigger: str) -> int:
 
 
 def update_all(trigger: str = "nightly", run_id: int | None = None) -> dict:
-    """Refresh every watchlist stock and record the run. One failing stock never stops the others."""
+    """Run the nine-stage pipeline (prices first), record the run, then send alerts and make the backup."""
+    from app.services import pipeline
     run_id = run_id or begin_run(trigger)
-    source = get_source()
-    done, failed = 0, []
-    used = set()
+    done, failed, used = 0, [], set()
     try:
-        with SessionLocal() as db:
-            for stock in db.scalars(select(Stock).where(Stock.in_watchlist.is_(True))).all():
-                try:
-                    refresh_prices(db, stock, source)
-                    used.add(source.name)
-                    done += 1
-                except SourceError as e:
-                    db.rollback()
-                    failed.append(stock.symbol)
-                    log.warning("Update failed for %s: %s", stock.symbol, e)
-        try:  # market indices come from Upstox only, so they need the token
-            from app.config import get_settings
-            if get_settings().upstox_analytics_token:
-                from app.services.indices import refresh_indices
-                from app.services.sources import UpstoxSource
-                with SessionLocal() as idb:
-                    refresh_indices(idb, UpstoxSource(get_settings().upstox_analytics_token))
-        except Exception:
-            log.exception("Index update failed")
-        try:  # practice trades follow the new candles
-            from app.services import paper
-            with SessionLocal() as pdb:
-                paper.update(pdb)
-        except Exception:
-            log.exception("Paper trade update failed")
-        status = "failed" if done == 0 and failed else "partial" if failed else "ok"
+        result = pipeline.run(run_id, trigger)
+        ctx = result["ctx"]
+        done, failed, used = ctx["done"], ctx["failed"], ctx["used"]
+        data_failed = result["stages"][0]["status"] == "failed"
+        status = "failed" if (done == 0 and failed) else "partial" if (failed or data_failed) else "ok"
+        scan_today = ctx.get("today")
     except Exception:
         log.exception("Price update crashed")
-        status = "failed"
+        status, scan_today = "failed", None
     with SessionLocal() as db:
         run = db.get(PipelineRun, run_id)
         run.finished_at, run.status, run.updated = datetime.now(timezone.utc), status, done
@@ -100,10 +79,9 @@ def update_all(trigger: str = "nightly", run_id: int | None = None) -> dict:
         db.commit()
     log.info("Price update (%s): %d ok, %d failed %s", trigger, done, len(failed), failed)
     try:  # tell you what is new (Telegram, if set up). After the run is recorded, so a failed update can be reported.
-        from app.api import scanner
         from app.services import alerts
         with SessionLocal() as adb:
-            alerts.notify(adb, scanner.today("IN", adb))
+            alerts.notify(adb, scan_today)
     except Exception:
         log.exception("Alerts failed")
     try:
@@ -128,3 +106,16 @@ async def run_forever(at: time) -> None:
             await asyncio.to_thread(update_all)
         except Exception:
             log.exception("Nightly update crashed; will retry next day")
+
+
+async def watchdog_forever(every_minutes: int = 60) -> None:
+    """Staleness alarm. Independent of the nightly job, so it still fires if that job never runs (crash, machine off, source dead)."""
+    from app.services import alerts, pipeline
+    while True:
+        await asyncio.sleep(every_minutes * 60)
+        try:
+            with SessionLocal() as db:
+                if pipeline.freshness(db)["stale"]:
+                    alerts.notify(db, None)
+        except Exception:
+            log.exception("Watchdog check failed")

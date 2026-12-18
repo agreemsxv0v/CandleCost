@@ -86,9 +86,17 @@ def build_events(db: Session, today: date | None = None, scan_today: dict | None
     if run and run.status in ("failed", "partial"):
         add(f"data-run-{run.id}", "warn", "Last price update had problems", f"Status: {run.status}." + (f" Failed: {run.failed[:80]}" if run.failed else ""), today)
     newest = db.scalar(select(func.max(PriceDaily.date)))
-    if newest and (today - newest).days > STALE_DAYS:
-        add(f"stale-{today}", "warn", "Prices look out of date", f"The newest stored price is from {newest}.", today)
-    from app.services import backup
+    from app.services import backup, pipeline
+    last = pipeline.last_result()
+    if last:
+        for st in last["stages"]:
+            if st["status"] == "failed":
+                add(f"stage-{last['run_id']}-{st['key']}", "warn", f"Daily check failed: {st['name']}", st["detail"][:160], today)
+        if last["gate"]["blocked"]:
+            add(f"gate-{last['run_id']}", "critical", "Buy ideas hidden: data check failed", "; ".join(last["gate"]["reasons"])[:200], today)
+    fr = pipeline.freshness(db)
+    if fr["stale"]:
+        add(f"stale-{today}", "critical", "Prices are out of date", f"Newest price is {fr['newest']}, {fr['behind']} trading days behind. Buy ideas are hidden until it is fixed.", today)
     bk = backup.last_status()
     if bk and not bk.get("ok"):
         add(f"backup-{bk.get('file')}", "critical", "Backup could not be restored", "The newest backup failed its restore test. Check DATA_ENCRYPTION_KEY and the disk.", today)

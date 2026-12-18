@@ -7,7 +7,10 @@ import { useApi } from '../useApi'
 
 type State = 'pass' | 'degraded' | 'fail' | 'skip'
 interface Run { id: number; trigger: string; started_at: string; duration_s: number | null; status: string; updated: number; failed: string[]; source: string }
+interface Stage { key: string; name: string; status: 'ok' | 'degraded' | 'failed' | 'skipped'; detail: string; attempts: number; seconds: number }
+interface Gate { blocked: boolean; reasons: string[]; freshness: { newest: string | null; behind: number | null; stale: boolean } }
 interface Data {
+  daily: { stages: Stage[]; finished_at: string | null; gate: Gate }
   stages: string[]; as_of: string | null; upstox_configured: boolean; running: boolean
   grid: { symbol: string; exchange: string; row: State[]; notes: string[] }[]
   sources: { name: string; candles: number; latest: string }[]
@@ -15,6 +18,7 @@ interface Data {
   runs: Run[]
 }
 const cell: Record<State, string> = { pass: 'bg-green-500', degraded: 'bg-amber-400', fail: 'bg-red-500', skip: 'bg-slate-200' }
+const stageTone: Record<Stage['status'], Tone> = { ok: 'green', degraded: 'amber', failed: 'red', skipped: 'slate' }
 const runTone = (s: string): Tone => (s === 'ok' ? 'green' : s === 'running' ? 'blue' : s === 'partial' ? 'amber' : 'red')
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 const dur = (s: number | null) => (s == null ? '–' : s < 60 ? `${s} s` : `${Math.round(s / 60)} min`)
@@ -47,6 +51,24 @@ export default function PipelineLive() {
       <DataState loading={loading} error={error} onRetry={reload}>
         {data && (
           <>
+            <Card title="Daily pipeline: 9 stages" className="mb-6" right={<Badge tone={data.daily.gate.blocked ? 'red' : 'green'}>{data.daily.gate.blocked ? 'Buy ideas hidden' : 'Buy ideas allowed'}</Badge>}>
+              {data.daily.gate.blocked && <div role="alert" className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{data.daily.gate.reasons.join('. ')}.</div>}
+              {data.daily.stages.length === 0 ? <p className="text-sm text-slate-500">The pipeline has not run yet. Press “Update all prices now”.</p> : (
+                <ol className="divide-y divide-slate-100">
+                  {data.daily.stages.map((s, i) => (
+                    <li key={s.key} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2 text-sm">
+                      <span className="num w-5 text-slate-400">{i + 1}</span>
+                      <span className="w-28 font-medium text-navy">{s.name}</span>
+                      <Badge tone={stageTone[s.status]}>{s.status}</Badge>
+                      <span className="min-w-0 flex-1 basis-64 text-slate-600">{s.detail}</span>
+                      <span className="num text-xs text-slate-400">{s.attempts > 1 ? `${s.attempts} tries · ` : ''}{s.seconds}s</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <p className="mt-2 text-xs text-slate-500">{data.daily.finished_at ? `Last run finished ${when(data.daily.finished_at)}. ` : ''}A failing step is retried up to 3 times. Prices more than 1 trading day old, or a failed data, validation or rules stage, hide the buy ideas until fixed.</p>
+            </Card>
+
             <Card title="Stocks × stages (latest data)" right={<div className="flex gap-3 text-xs text-slate-500">{(['pass', 'degraded', 'fail', 'skip'] as const).map((k) => <span key={k} className="flex items-center gap-1"><i className={`h-3 w-3 rounded ${cell[k]}`} />{k}</span>)}</div>}>
               {data.grid.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">No stocks yet. Add some on the Watchlist page.</p> : (
                 <div className="max-h-[28rem] overflow-auto">

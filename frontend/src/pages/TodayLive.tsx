@@ -22,6 +22,7 @@ interface Pick {
   vol_ratio: number | null; below_high_pct: number | null; rs: number | null; met: number; total: number; verdict: string; rules: Rule[]
 }
 interface TodayData {
+  gate?: { blocked: boolean; reasons: string[] }
   as_of: string | null; scanned: number; unjudged: number; passes: Pick[]; watch: Pick[]; setups: Pick[]
   funnel: { label: string; value: number }[]; breadth: { above50: number | null; above200: number | null; mood: string | null }
 }
@@ -119,6 +120,7 @@ export default function TodayLive() {
       <DataState loading={loading} error={error} onRetry={reload}>
         {data && (
           <>
+            {data.gate?.blocked && <div role="alert" className="mb-4 rounded-lg border-l-4 border-down bg-red-50 px-4 py-3 text-sm text-red-800"><b>Buy ideas are hidden: the data check failed.</b> {data.gate.reasons.join('. ')}. <Link to="/pipeline" className="underline">See the pipeline</Link></div>}
             <div className="glass relative mb-6 overflow-hidden rounded-2xl p-4 sm:p-6">
               <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand/20 blur-3xl" />
               <div className="relative grid gap-6 lg:grid-cols-5">

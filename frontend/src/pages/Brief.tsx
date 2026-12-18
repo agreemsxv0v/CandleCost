@@ -13,6 +13,7 @@ interface Open { source: string; symbol: string; entry: number; stop: number | n
 interface Closed { symbol: string; reason: string | null; date: string | null; r: number | null; pnl: number | null }
 interface Data {
   today: string; prices_as_of: string | null; telegram: boolean
+  gate: { blocked: boolean; reasons: string[] }
   data: { last_run_status: string; last_run_failed: string; stale: boolean }
   market: { mood: string; above50: number; above200: number; nifty?: { value: number; change_pct: number } | null; vix?: { value: number; change_pct: number } | null }
   setups: { symbol: string; label: string; risk: { entry: number; stop: number; target: number; shares: number; max_loss: number } }[]
@@ -52,6 +53,12 @@ export default function Brief() {
               <span>{day(data.today)}</span><span>·</span><span>prices to {day(data.prices_as_of)}</span>
               {data.data.stale ? <Badge tone="red">Prices are old</Badge> : data.data.last_run_status === 'ok' ? <Badge tone="green">Last update OK</Badge> : !data.data.last_run_status ? null : <Badge tone="amber">Last update: {data.data.last_run_status}{data.data.last_run_failed ? ` (${data.data.last_run_failed})` : ''}</Badge>}
             </div>
+
+            {data.gate.blocked && (
+              <div role="alert" className="rounded-lg border-l-4 border-down bg-red-50 px-4 py-3 text-sm text-red-800">
+                <b>Buy ideas are hidden: the data check failed.</b> {data.gate.reasons.join('. ')}. <Link to="/pipeline" className="underline">See the pipeline</Link>
+              </div>
+            )}
 
             {data.limits.blocked && (
               <div role="alert" className="rounded-lg border-l-4 border-down bg-red-50 px-4 py-3 text-sm text-red-800">

@@ -35,10 +35,11 @@ def build(db: Session) -> dict:
     n = idx.get("NIFTY50"); v = idx.get("INDIAVIX")
     return {
         "today": str(today), "prices_as_of": str(newest) if newest else None,
-        "data": {"last_run_status": run.status if run else None, "last_run_failed": run.failed if run else "", "stale": bool(newest and (today - newest).days > alerts.STALE_DAYS)},
+        "data": {"last_run_status": run.status if run else None, "last_run_failed": run.failed if run else "", "stale": scan["gate"]["freshness"]["stale"]},
         "market": {"mood": scan["breadth"]["mood"], "above50": scan["breadth"]["above50"], "above200": scan["breadth"]["above200"],
                    "nifty": {"value": n["value"], "change_pct": n["change_pct"], "above50": n["above50"], "above200": n["above200"], "from_high_pct": n["from_high_pct"]} if n else None,
                    "vix": {"value": v["value"], "change_pct": v["change_pct"]} if v else None},
+        "gate": scan["gate"],
         "setups": [{"symbol": r["symbol"], "label": r["setup"]["label"], "risk": r["risk"], "price": r["price"]} for r in scan["setups"]],
         "passes": [r["symbol"] for r in scan["passes"]],
         "limits": limits.portfolio_state(db),

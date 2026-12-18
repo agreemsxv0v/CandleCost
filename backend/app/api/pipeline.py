@@ -10,7 +10,7 @@ from app.api.scanner import build_scan
 from app.config import get_settings
 from app.db.models import PipelineRun, PriceDaily, Stock
 from app.db.session import get_db
-from app.services import scheduler
+from app.services import pipeline as daily, scheduler
 from app.timeutil import utc_iso
 from app.services.validation import clean_candles
 
@@ -28,6 +28,14 @@ def _run_out(r: PipelineRun) -> dict:
     dur = (r.finished_at - r.started_at).total_seconds() if r.finished_at else None
     return {"id": r.id, "trigger": r.trigger, "started_at": utc_iso(r.started_at), "duration_s": round(dur) if dur is not None else None,
             "status": status, "updated": r.updated, "failed": [x for x in r.failed.split(",") if x], "source": r.source}
+
+
+def _daily(db: Session) -> dict:
+    """The nine-stage daily pipeline: result of the last run, and whether buy ideas are currently allowed."""
+    last = daily.last_result()
+    return {"stages": last["stages"] if last else [], "run_id": last["run_id"] if last else None,
+            "finished_at": last["finished_at"] if last else None, "gate": daily.gate(db),
+            "all": [{"key": k, "name": n} for k, n in daily.STAGES]}
 
 
 @router.get("")
@@ -76,7 +84,7 @@ def health(db: Session = Depends(get_db)):
         "upstox_configured": bool(cfg.upstox_analytics_token),
         "jobs": [{"name": "Nightly price update", "when": f"Weekdays {cfg.nightly_update_time} IST", "enabled": cfg.nightly_update_enabled,
                   "next": nxt.isoformat() if cfg.nightly_update_enabled else None}],
-        "runs": out_runs, "running": any(r["status"] == "running" for r in out_runs),
+        "daily": _daily(db), "runs": out_runs, "running": any(r["status"] == "running" for r in out_runs),
     }
 
 
