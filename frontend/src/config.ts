@@ -3,7 +3,7 @@
 const defaultApi = `${location.protocol}//${location.hostname}:8000/api/v1`
 
 export const config = {
-  appName: import.meta.env.VITE_APP_NAME ?? 'CandleCast',
+  appName: import.meta.env.VITE_APP_NAME ?? 'CandleCost',
   apiUrl: import.meta.env.VITE_API_URL || defaultApi,
   // true = every page uses the sample data in src/mock and login is a local demo (see auth.tsx)
   useMock: (import.meta.env.VITE_USE_MOCK ?? 'false') === 'true',

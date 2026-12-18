@@ -4,7 +4,7 @@ const C1 = 'M48 18 A20 20 0 1 0 48 42'
 const C2 = 'M100 18 A20 20 0 1 0 100 42'
 
 /**
- * CandleCast "CC" mark (keyframes live in index.css).
+ * CandleCost "CC" mark (keyframes live in index.css).
  *  animate=true  : C's draw themselves, then a green and a red candle grow inside them.
  *  loop=true     : afterwards the mark breathes with a neon glow (candles glow green and red).
  *  animate=false : the finished, static mark (used in the sidebar); candles wiggle on hover.
@@ -24,7 +24,7 @@ export default function CCLogo({ animate = true, loop = true, className = '' }: 
     </g>
   )
   return (
-    <svg viewBox="0 0 132 60" className={`overflow-visible ${className}`} role="img" aria-label="CandleCast">
+    <svg viewBox="0 0 132 60" className={`overflow-visible ${className}`} role="img" aria-label="CandleCost">
       <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#60a5fa" /><stop offset="1" stopColor="#1d6fe8" /></linearGradient></defs>
       <g style={animate && loop ? { transformBox: 'fill-box', transformOrigin: 'center', animation: 'cc-breathe 2.4s ease-in-out 2.2s infinite' } : undefined}>
         <g style={animate && loop ? { animation: 'cc-glow 2.4s ease-in-out 2.2s infinite' } : undefined}>{ring(C1, 0)}{ring(C2, 0.35)}</g>

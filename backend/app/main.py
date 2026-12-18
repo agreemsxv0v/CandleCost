@@ -23,7 +23,7 @@ async def lifespan(_: FastAPI):
     if task:
         task.cancel()
 
-app = FastAPI(title="CandleCast API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="CandleCost API", version="0.1.0", lifespan=lifespan)
 _cfg = get_settings()
 app.add_middleware(
     CORSMiddleware,

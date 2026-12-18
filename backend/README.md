@@ -1,4 +1,4 @@
-# CandleCast backend
+# CandleCost backend
 
 FastAPI + SQLAlchemy + SQLite (free, no install) + yfinance (free prices).
 

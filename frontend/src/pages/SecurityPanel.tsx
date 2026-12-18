@@ -22,10 +22,10 @@ function Msg({ m }: { m: { ok: boolean; text: string } | null }) {
 
 function Codes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   const [copied, setCopied] = useState(false)
-  const text = `CandleCast recovery codes\nEach works once. Keep them somewhere safe and offline.\n\n${codes.join('\n')}\n`
+  const text = `CandleCost recovery codes\nEach works once. Keep them somewhere safe and offline.\n\n${codes.join('\n')}\n`
   function download() {
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'candlecast-recovery-codes.txt'; a.click()
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'candlecost-recovery-codes.txt'; a.click()
     URL.revokeObjectURL(a.href)
   }
   return (

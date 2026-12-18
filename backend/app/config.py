@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     cors_origins: str = ""
     backup_enabled: bool = True
     backup_keep: int = 14
-    app_name: str = "CandleCast"
+    app_name: str = "CandleCost"
     max_login_failures: int = 5
     login_lockout_seconds: int = 60
 

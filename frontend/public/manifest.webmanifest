@@ -1,6 +1,6 @@
 {
-  "name": "CandleCast",
-  "short_name": "CandleCast",
+  "name": "CandleCost",
+  "short_name": "CandleCost",
   "description": "Personal stock research tool",
   "start_url": "/",
   "display": "standalone",
