@@ -39,3 +39,11 @@ def test_planner_endpoint(authed):
     assert authed.post("/api/v1/planner/check", json={"symbol": "NOPE", "entry": 10, "stop": 9}).status_code == 404
     chasing = authed.post("/api/v1/planner/check", json={"symbol": "TCS", "entry": last * 1.2, "stop": last * 1.1}).json()
     assert any(c["level"] != "ok" and "chasing" in c["label"] for c in chasing["checks"])
+
+
+def test_planner_flags_a_stop_inside_daily_noise(authed):
+    authed.post("/api/v1/stocks", json={"symbol": "TCS", "exchange": "NSE"})
+    last = authed.get("/api/v1/stocks/TCS").json()["price"]
+    d = authed.post("/api/v1/planner/check", json={"symbol": "TCS", "entry": last, "stop": last - 0.01, "target": last + 1}).json()
+    noise = [c for c in d["checks"] if "daily" in c["label"] and "range" in c["label"] or "noise" in c["label"]]
+    assert noise and all(c["level"] == "fail" for c in noise) and d["overall"] == "fail"

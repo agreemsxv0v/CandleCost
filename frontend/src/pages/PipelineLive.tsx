@@ -82,8 +82,8 @@ export default function PipelineLive() {
                 </div>
               )}
               <p className="mt-3 text-xs text-slate-500">
-                Four of the proposal’s nine stages exist so far: Data (is the newest price as recent as the rest), Validation (re-checks stored prices, for example for unexplained 40%+ jumps), Rules (Trend Template) and Risk (position sizing).
-                A red Rules cell means the stock failed the template, which is normal, not a fault. Hover a cell for the reason. Features, candle patterns, news, models and the final check arrive in later phases.
+                The grid shows the four stages that run per stock: Data (is the newest price as recent as the rest), Validation (re-checks stored prices, for example for unexplained 40%+ jumps), Rules (Trend Template) and Risk (position sizing).
+                A red Rules cell means the stock failed the template, which is normal, not a fault. Hover a cell for the reason. The other stages of the daily nine-stage run (setups, news, models, limits and the final check) are summarised in the card above.
               </p>
             </Card>
 

@@ -22,4 +22,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=60s --timeout=5s --start-period=40s \
   CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health/ready', timeout=4)"
 # Bring the database up to date, then start. The nightly update runs inside this process.
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"]
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips=*"]

@@ -13,11 +13,14 @@ py -m venv .venv
 ```
 API docs: http://localhost:8000/docs  ·  tests: `.venv\Scripts\python -m pytest`
 
-## Endpoints (`/api/v1`, all except login need a Bearer token)
+## Endpoints
+Health checks (no login, no `/api/v1` prefix): `GET /health/live`, `GET /health/ready`
+
+Everything under `/api/v1` needs a Bearer token except login. Full list with try-it-out at `/docs`.
 - `POST /auth/login`, `GET /auth/me`
 - `GET/POST /stocks`, `GET/DELETE /stocks/{symbol}`, `POST /stocks/{symbol}/refresh`
 - `GET /stocks/{symbol}/candles?range=1w|1m|3m|6m|1y|all` (candles + SMA/RSI/ATR/MACD)
-- `GET /health/live`, `GET /health/ready`
+- `/scanner`, `/planner`, `/journal`, `/limits`, `/pipeline`, `/paper`, `/brief`, `/longterm`, `/news/{symbol}`, `/backtest`, `/alerts`
 
 ## Running it all the time
 See [docs/DEPLOY.md](../docs/DEPLOY.md): Docker, HTTPS on your phone with Tailscale, backups and restore.

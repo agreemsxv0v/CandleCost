@@ -9,8 +9,9 @@ from sqlalchemy.orm import Session
 
 from app import crypto
 from app.api.deps import current_user
-from app.db.models import JournalTrade
+from app.db.models import JournalTrade, Stock
 from app.db.session import get_db
+from app.services.limits import today_ist
 
 router = APIRouter(prefix="/journal", tags=["journal"], dependencies=[Depends(current_user)])
 
@@ -41,6 +42,16 @@ class TradeEdit(BaseModel):
     mistakes: list[str] | None = None
     note: str | None = Field(default=None, max_length=1000)
     reopen: bool = False
+
+
+def _check_date(d: date | None, what: str) -> None:
+    """A trade date must be a real, past or present trading day: a future or weekend date would corrupt the limits and the stats."""
+    if d is None:
+        return
+    if d > today_ist():
+        raise HTTPException(422, f"The {what} date cannot be in the future.")
+    if d.weekday() >= 5:
+        raise HTTPException(422, f"The {what} date {d} is a weekend; the market is closed on Saturday and Sunday.")
 
 
 def _clean_mistakes(m: list[str]) -> str:
@@ -93,6 +104,12 @@ def list_trades(db: Session = Depends(get_db)):
 def add_trade(body: TradeIn, db: Session = Depends(get_db)):
     if body.stop >= body.entry_price:
         raise HTTPException(422, "The stop must be below the entry price (this journal logs long trades).")
+    symbol = body.symbol.upper()
+    stock = db.scalar(select(Stock).where(Stock.symbol == symbol, Stock.exchange != "US"))
+    if not stock:
+        # US stocks are left out on purpose: the limits add up rupees, and a dollar loss would be counted as rupees
+        raise HTTPException(422, f"{symbol} is not an Indian stock on your watchlist. Add it to the watchlist first (US stocks cannot be journaled).")
+    _check_date(body.entry_date, "entry")
     data = body.model_dump(exclude={"mistakes", "symbol", "note"})
     t = JournalTrade(**data, symbol=body.symbol.upper(), mistakes=_clean_mistakes(body.mistakes), note=crypto.encrypt(body.note))  # private text is stored encrypted
     db.add(t)
@@ -106,6 +123,7 @@ def edit_trade(trade_id: int, body: TradeEdit, db: Session = Depends(get_db)):
     if not t:
         raise HTTPException(404, "Trade not found")
     data = body.model_dump(exclude_unset=True, exclude={"reopen", "mistakes", "note"})
+    _check_date(body.exit_date, "exit")
     for k, v in data.items():
         if v is not None:
             setattr(t, k, v)

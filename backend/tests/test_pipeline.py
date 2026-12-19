@@ -1,8 +1,9 @@
 def test_pipeline_health_and_manual_run(authed, monkeypatch):
-    from app.services import scheduler
+    from app.services import pipeline, scheduler
     from tests.conftest import FakeSource
 
     monkeypatch.setattr(scheduler, "get_source", lambda: FakeSource())  # never touch the network in tests
+    monkeypatch.setattr(pipeline, "get_source", lambda: FakeSource())  # the nine-stage run imports its own copy
     authed.post("/api/v1/stocks", json={"symbol": "TCS", "exchange": "NSE"})
     d = authed.get("/api/v1/pipeline").json()
     assert d["stages"] == ["Data", "Validation", "Rules", "Risk"] and d["grid"][0]["symbol"] == "TCS" and len(d["grid"][0]["row"]) == 4

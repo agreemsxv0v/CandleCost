@@ -97,6 +97,7 @@ def test_journal_notes_are_encrypted_at_rest(authed):
     from sqlalchemy import text
     from app.db.session import engine
 
+    authed.post("/api/v1/stocks", json={"symbol": "TCS", "exchange": "NSE"})
     t = {"symbol": "TCS", "entry_date": "2026-12-01", "entry_price": 100, "stop": 95, "shares": 1, "note": "my private thought"}
     assert authed.post("/api/v1/journal", json=t).json()["note"] == "my private thought"
     with engine.connect() as c:
@@ -107,6 +108,7 @@ def test_journal_notes_are_encrypted_at_rest(authed):
 
 def test_encrypted_backup_roundtrip(tmp_path, authed):
     from app.services import backup
+    authed.post("/api/v1/stocks", json={"symbol": "TCS", "exchange": "NSE"})
     authed.post("/api/v1/journal", json={"symbol": "TCS", "entry_date": "2026-12-01", "entry_price": 100, "stop": 95, "shares": 1})
     from app.config import get_settings
     get_settings().backup_enabled = True  # this test is about backups, so switch them on for its duration

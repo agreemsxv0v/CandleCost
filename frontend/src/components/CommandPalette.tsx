@@ -2,7 +2,9 @@ import { CornerDownLeft, FileText, Search, TrendingUp } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePrefs } from '../prefs'
-import { stocks } from '../mock/data'
+import { config } from '../config'
+import { useApi } from '../useApi'
+import { stocks as mockStocks } from '../mock/data'
 
 export interface PaletteItem { to: string; label: string }
 
@@ -12,6 +14,9 @@ export default function CommandPalette({ open, onClose, pages }: { open: boolean
   const [q, setQ] = useState('')
   const [idx, setIdx] = useState(0)
   const input = useRef<HTMLInputElement>(null)
+  // live mode searches your real watchlist; the sample list is only for the offline demo
+  const live = useApi<{ symbol: string; exchange: string; name: string; sector: string }[]>(config.useMock ? null : '/stocks')
+  const stocks = useMemo(() => config.useMock ? mockStocks.map((s) => ({ ticker: s.ticker, name: s.name, sector: s.sector })) : (live.data ?? []).map((s) => ({ ticker: s.symbol, name: s.name, sector: s.sector })), [live.data])
 
   const items = useMemo(() => {
     const all = [
@@ -20,7 +25,7 @@ export default function CommandPalette({ open, onClose, pages }: { open: boolean
     ]
     const n = q.trim().toLowerCase()
     return (n ? all.filter((i) => (i.title + ' ' + i.sub).toLowerCase().includes(n)) : all).slice(0, 9)
-  }, [q, pages, t])
+  }, [q, pages, t, stocks])
 
   useEffect(() => { if (open) { setQ(''); setIdx(0); setTimeout(() => input.current?.focus(), 30) } }, [open])
   useEffect(() => setIdx(0), [q])

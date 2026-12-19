@@ -51,6 +51,10 @@ def check_plan(body: PlanIn, db: Session = Depends(get_db)):
     if atr:
         mult = (body.entry - body.stop) / atr
         checks.append(_check("Stop is not tighter than 1× average daily range", mult >= 1, f"Stop is {mult:.1f}× the 14-day ATR ({atr}) away; a normal day's swing could trigger it", warn=mult >= 0.7))
+    else:
+        # no price history to measure the daily range: still catch a stop so tight that any wiggle hits it
+        pct = card["stop_pct"]
+        checks.append(_check("Stop is not inside normal daily noise", pct >= 1, f"Stop is only {pct}% below the entry; a normal day's swing could trigger it", warn=pct >= 0.5))
     for label, level, detail in limits.trade_checks(db, card["position_value"]):
         checks.append({"label": label, "level": level, "detail": detail})
     from app.services import news
