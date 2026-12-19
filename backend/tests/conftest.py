@@ -62,6 +62,8 @@ def isolated_state(tmp_path, monkeypatch):
     from app.services import alerts, pipeline
     monkeypatch.setattr(pipeline, "STATE_FILE", tmp_path / "pipeline_state.json")
     monkeypatch.setattr(alerts, "SENT_FILE", tmp_path / "alerts_sent.json")
+    from app.api import scanner
+    scanner._cache.clear()                                                     # a cached scan from another test's database must never leak in
     from app.services import news
     monkeypatch.setattr(news, "CACHE_FILE", tmp_path / "news.json")
     from app.services import discover

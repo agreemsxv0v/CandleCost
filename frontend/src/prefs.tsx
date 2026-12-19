@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { translate, type Lang } from './i18n'
+import { translate, translatePage, type Lang } from './i18n'
 
 type Theme = 'light' | 'dark'
 interface Prefs { theme: Theme; toggleTheme: () => void; lang: Lang; setLang: (l: Lang) => void; t: (s: string) => string }
@@ -17,6 +17,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle('dark', theme === 'dark')
     localStorage.setItem('cc-theme', theme)
   }, [theme])
+  useEffect(() => translatePage(lang), [lang])                 // every page, including text that arrives after loading
   useEffect(() => {
     document.documentElement.lang = lang
     localStorage.setItem('cc-lang', lang)

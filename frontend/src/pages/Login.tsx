@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import CCLogo from '../components/CCLogo'
+import Wordmark from '../components/Wordmark'
 import { config } from '../config'
 import { languages, type Lang } from '../i18n'
 import { usePrefs } from '../prefs'
@@ -58,7 +59,7 @@ export default function Login() {
       <form onSubmit={submit} className="glass w-full max-w-sm rounded-2xl p-8">
         <div className="mb-6 flex flex-col items-center text-center">
           <CCLogo className="h-14 w-32" />
-          <h1 className="mt-4 text-2xl font-bold text-navy">{config.appName}</h1>
+          <h1 className="mt-4"><Wordmark className="text-3xl" /></h1>
           <p className="text-sm text-slate-500">{t(subtitle)}</p>
         </div>
 

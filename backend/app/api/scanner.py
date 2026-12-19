@@ -1,8 +1,10 @@
+import copy
+import time
 from typing import Literal
 
 import pandas as pd
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_user
@@ -31,7 +33,30 @@ def _extra(df: pd.DataFrame) -> dict:
     return out
 
 
+_cache: dict = {}
+CACHE_SECONDS = 300
+
+
+def _stamp(db: Session) -> tuple:
+    """Changes whenever prices or the watchlist change, so a cached scan can never be stale."""
+    cfg = get_settings()
+    n, last_id, last_day = db.execute(select(func.count(PriceDaily.id), func.max(PriceDaily.id), func.max(PriceDaily.date))).one()
+    wl = tuple(db.scalars(select(Stock.id).where(Stock.in_watchlist.is_(True)).order_by(Stock.id)).all())
+    return (n, last_id, str(last_day), wl, cfg.capital, cfg.risk_per_trade_pct, cfg.max_position_pct, cfg.atr_stop_multiple, cfg.reward_risk, cfg.charges_pct)
+
+
 def build_scan(db: Session, market: str) -> list[dict]:
+    """The scan takes ~1.5 s (every price, every indicator), so pages share one result until the data changes."""
+    key, now = _stamp(db), time.monotonic()
+    hit = _cache.get(market)
+    if hit and hit[0] == key and now - hit[1] < CACHE_SECONDS:
+        return [dict(r) for r in hit[2]]
+    rows = _build_scan(db, market)
+    _cache[market] = (key, now, rows)
+    return [dict(r) for r in rows]
+
+
+def _build_scan(db: Session, market: str) -> list[dict]:
     stocks = db.scalars(select(Stock).where(Stock.in_watchlist.is_(True)).order_by(Stock.symbol)).all()
     frames: dict[int, pd.DataFrame] = {}
     for s in stocks:

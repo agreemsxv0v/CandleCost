@@ -3,6 +3,7 @@ import { Compass, KeyRound, FlaskConical, Newspaper, BarChart3, Hourglass, Heart
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import PasswordDialog from './PasswordDialog'
 import CCLogo from './CCLogo'
+import Wordmark from './Wordmark'
 import CommandPalette from './CommandPalette'
 import MarketStrip from './MarketStrip'
 import MobileNav from './MobileNav'
@@ -85,7 +86,7 @@ export default function Layout() {
           <span className="cc-hover shrink-0 transition-transform hover:scale-110"><CCLogo animate={false} className={collapsed ? 'h-5 w-11' : 'h-6 w-14'} /></span>
           {!collapsed && (
             <div className="min-w-0">
-              <div className="text-base font-bold leading-tight text-navy">{config.appName}</div>
+              <div className="leading-tight"><Wordmark className="text-xl" /></div>
               <div className="truncate text-xs text-slate-500">{t('Personal research tool')}</div>
             </div>
           )}
@@ -120,7 +121,7 @@ export default function Layout() {
         <div className="fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-slate-50 md:hidden" />
         <header className="sticky top-[env(safe-area-inset-top)] z-30">
         <div className="flex flex-wrap items-center justify-between gap-2 glass relative z-10 px-4 py-1.5 text-xs text-slate-500">
-          <span className="flex items-center gap-2"><span className="md:hidden"><CCLogo animate={false} className="h-5 w-11" /></span><span className="hidden sm:inline">{config.useMock ? t('Thu 17 Dec 2026 · NSE closed · Nifty 50 above 50-day average') : `${new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} · end-of-day prices`}</span><span className="font-semibold text-navy sm:hidden">{config.appName}</span></span>
+          <span className="flex items-center gap-2"><span className="md:hidden"><CCLogo animate={false} className="h-5 w-11" /></span><span className="hidden sm:inline">{config.useMock ? t('Thu 17 Dec 2026 · NSE closed · Nifty 50 above 50-day average') : `${new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} · end-of-day prices`}</span><span className="sm:hidden"><Wordmark className="text-base" /></span></span>
           <div className="flex items-center gap-2">
             <span className="hidden rounded bg-amber-100 px-2 py-0.5 font-semibold text-amber-700 lg:inline">{config.useMock ? t('UI preview: all numbers are random sample data') : t('Live: real prices and your own records')}</span>
             <button onClick={() => setPalette(true)} aria-label={t('Search')}
