@@ -46,7 +46,7 @@ export default function CommandPalette({ open, onClose, pages }: { open: boolean
           <Search size={18} className="text-slate-400" />
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search pages and stocks…')}
             className="w-full !bg-transparent text-sm outline-none placeholder:text-slate-400" />
-          <kbd className="rounded border border-slate-300 px-1.5 py-0.5 text-[10px] text-slate-500">Esc</kbd>
+          <kbd className="hidden rounded border border-slate-300 px-1.5 py-0.5 text-[10px] text-slate-500 md:inline">Esc</kbd>
         </div>
         <ul className="max-h-80 overflow-y-auto p-1.5">
           {items.length === 0 && <li className="px-3 py-6 text-center text-sm text-slate-500">{t('No results')}</li>}
@@ -62,7 +62,7 @@ export default function CommandPalette({ open, onClose, pages }: { open: boolean
             </li>
           ))}
         </ul>
-        <div className="flex gap-4 border-t border-slate-200 px-4 py-2 text-[11px] text-slate-500"><span>↑↓ {t('navigate')}</span><span>↵ {t('open')}</span></div>
+        <div className="hidden gap-4 border-t border-slate-200 px-4 py-2 text-[11px] text-slate-500 md:flex"><span>↑↓ {t('navigate')}</span><span>↵ {t('open')}</span></div>
       </div>
     </div>
   )

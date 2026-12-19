@@ -135,3 +135,6 @@ body {
 @keyframes sheet-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 .sheet-up { animation: sheet-up .25s cubic-bezier(.2, .8, .2, 1); }
 html { overflow-x: clip; }
+
+/* iPhone and Android zoom the whole page when a box with text smaller than 16px is tapped, and stay zoomed. 16px on phones stops that. */
+@media (max-width: 767px) { input, select, textarea { font-size: 16px; } }

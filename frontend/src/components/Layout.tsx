@@ -82,7 +82,7 @@ export default function Layout() {
           className="absolute -right-3 top-28 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-500 shadow-md transition hover:scale-110 hover:border-brand hover:text-brand">
           <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 transition-transform duration-200 ${collapsed ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
         </button>
-        <div className={`flex items-center gap-3 py-4 ${collapsed ? 'justify-center px-2' : 'px-4'}`}>
+        <div className={`flex items-center gap-1.5 py-4 ${collapsed ? 'justify-center px-2' : 'px-4'}`}>
           <span className="cc-hover shrink-0 transition-transform hover:scale-110"><CCLogo animate={false} className={collapsed ? 'h-5 w-11' : 'h-6 w-14'} /></span>
           {!collapsed && (
             <div className="min-w-0">
@@ -121,7 +121,7 @@ export default function Layout() {
         <div className="fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-slate-50 md:hidden" />
         <header className="sticky top-[env(safe-area-inset-top)] z-30">
         <div className="flex flex-wrap items-center justify-between gap-2 glass relative z-10 px-4 py-1.5 text-xs text-slate-500">
-          <span className="flex items-center gap-2"><span className="md:hidden"><CCLogo animate={false} className="h-5 w-11" /></span><span className="hidden sm:inline">{config.useMock ? t('Thu 17 Dec 2026 · NSE closed · Nifty 50 above 50-day average') : `${new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} · end-of-day prices`}</span><span className="sm:hidden"><Wordmark className="text-base" /></span></span>
+          <span className="flex items-center gap-0.5"><span className="md:hidden"><CCLogo animate={false} className="h-5 w-11" /></span><span className="hidden sm:inline">{config.useMock ? t('Thu 17 Dec 2026 · NSE closed · Nifty 50 above 50-day average') : `${new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} · end-of-day prices`}</span><span className="sm:hidden"><Wordmark className="text-base" /></span></span>
           <div className="flex items-center gap-2">
             <span className="hidden rounded bg-amber-100 px-2 py-0.5 font-semibold text-amber-700 lg:inline">{config.useMock ? t('UI preview: all numbers are random sample data') : t('Live: real prices and your own records')}</span>
             <button onClick={() => setPalette(true)} aria-label={t('Search')}
@@ -129,10 +129,10 @@ export default function Layout() {
               <Search size={14} /><span className="hidden text-xs sm:inline">{t('Search')}</span>
               <kbd className="hidden rounded border border-slate-300 px-1 text-[10px] sm:inline">Ctrl K</kbd>
             </button>
-            <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Language"
-              className="h-7 rounded-md border border-slate-300 px-1.5 text-xs">
-              {languages.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
-            </select>
+            <button onClick={() => setLang(languages[(languages.findIndex((l) => l.code === lang) + 1) % languages.length].code as Lang)} aria-label="Language" title="Language"
+              className="h-7 rounded-md border border-slate-300 px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-brand">
+              {languages.find((l) => l.code === lang)?.label}
+            </button>
             <button onClick={toggleTheme} aria-label={theme === 'dark' ? t('Light') : t('Dark')} title={theme === 'dark' ? t('Light') : t('Dark')}
               className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 text-slate-500 hover:bg-slate-100 hover:text-brand">
               {theme === 'dark' ? (
