@@ -2,8 +2,22 @@ import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContai
 import ChartTip from '../components/ChartTip'
 import { Badge, Card, PageHeader, Table } from '../components/ui'
 import { baselines, calibration, hitRateTrend, modelHistory, models } from '../mock/data'
+import { config } from '../config'
 
+/** Live mode: no prediction model exists in this version, so show nothing made up. The sample page below is only for the offline demo. */
 export default function Scorecard() {
+  if (config.useMock) return <ScorecardDemo />
+  return (
+    <>
+      <PageHeader title="Scorecard & models" sub="Prediction results appear here once a prediction model is running." />
+      <Card title="No models yet">
+        <p className="text-sm text-slate-600">No prediction model is running in this version, so there are no hit rates to show. The trade ideas on Today come from fixed rules (Pullback and Breakout), checked by the back-test on the Pipeline and Paper trading pages.</p>
+      </Card>
+    </>
+  )
+}
+
+function ScorecardDemo() {
   return (
     <>
       <PageHeader title="Scorecard & models" sub="Every prediction is logged before the outcome and never edited. Hit rate is on unseen data after 5 trading days." />
