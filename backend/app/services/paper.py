@@ -8,7 +8,7 @@ from datetime import date
 
 import numpy as np
 import pandas as pd
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -17,12 +17,29 @@ from app.services import backtest, indicators, risk
 
 
 def _frame(db: Session, symbol: str) -> pd.DataFrame | None:
-    st = db.scalar(select(Stock).where(Stock.symbol == symbol, Stock.exchange.in_(["NSE", "BSE"])))
+    # a symbol listed on both exchanges always uses NSE prices, so the choice is never random
+    st = db.scalar(select(Stock).where(Stock.symbol == symbol, Stock.exchange.in_(["NSE", "BSE"])).order_by(case((Stock.exchange == "NSE", 0), else_=1)))
     if not st:
         return None
     rows = db.execute(select(PriceDaily.date, PriceDaily.open, PriceDaily.high, PriceDaily.low, PriceDaily.close, PriceDaily.volume)
                       .where(PriceDaily.stock_id == st.id).order_by(PriceDaily.date)).all()
     return pd.DataFrame(rows, columns=["date", "open", "high", "low", "close", "volume"]) if rows else None
+
+
+def stale_reason(db: Session, symbol: str, now=None) -> str | None:
+    """Why a paper trade must not be taken now, or None. If the stored prices are behind, the days after the idea already exist
+    and the trade would be decided by hindsight, which would flatter the results."""
+    from app.services.pipeline import freshness, weekdays_between
+    df = _frame(db, symbol.upper())
+    if df is None:
+        return None
+    newest = df["date"].iloc[-1]
+    expected = date.fromisoformat(freshness(db, now)["expected"])
+    behind = weekdays_between(newest, expected)
+    if behind >= 1:
+        return (f"{symbol.upper()}'s newest stored price is {newest}, {behind} trading day(s) behind. Update prices first, so the trade starts from today's "
+                "data and not from days that have already happened. (If the market was closed yesterday, try again after the next update.)")
+    return None
 
 
 def take(db: Session, symbol: str, setup: dict | None) -> PaperTrade:

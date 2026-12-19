@@ -43,6 +43,9 @@ def take(body: TakeIn, db: Session = Depends(get_db)):
     row = next((r for r in scanner.build_scan(db, "IN") if r["symbol"] == sym), None)    # the server decides what the setup is, not the browser
     if row is None:
         raise HTTPException(404, f"{sym} is not on your India watchlist.")
+    why = paper.stale_reason(db, sym)
+    if why:
+        raise HTTPException(409, why)
     try:
         t = paper.take(db, sym, row.get("setup"))
     except ValueError as e:
@@ -62,4 +65,7 @@ def remove(trade_id: int, db: Session = Depends(get_db)):
     t = db.get(PaperTrade, trade_id)
     if not t:
         raise HTTPException(404, "No such paper trade")
+    if t.status != "pending":
+        # an entered or finished trade is part of the honest record; deleting losers would flatter the results
+        raise HTTPException(409, "Only a trade that is still waiting for its entry can be cancelled. Open and closed trades stay in your record.")
     db.delete(t); db.commit()

@@ -15,6 +15,7 @@ const LongTerm = lazy(() => import('./pages/LongTermEntry'))
 const Settings = lazy(() => import('./pages/Settings'))
 const PaperTrading = lazy(() => import('./pages/PaperTrading'))
 const Brief = lazy(() => import('./pages/Brief'))
+const Discover = lazy(() => import('./pages/Discover'))
 import Login from './pages/Login'
 import { useAuth } from './auth'
 
@@ -46,6 +47,7 @@ export default function App() {
         <Route path="settings" element={<Settings />} />
         <Route path="brief" element={<Brief />} />
         <Route path="paper" element={<PaperTrading />} />
+        <Route path="discover" element={<Discover />} />
       </Route>
     </Routes>
     </Suspense></>

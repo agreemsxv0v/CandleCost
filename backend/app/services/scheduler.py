@@ -92,6 +92,19 @@ def update_all(trigger: str = "nightly", run_id: int | None = None) -> dict:
                 longterm.refresh_fundamentals(fdb)
     except Exception:
         log.exception("Fundamentals refresh failed")
+    try:  # a market-wide news scan for stocks you do not watch yet (at most twice a day)
+        from app.config import get_settings
+        from app.services import discover
+        if get_settings().discover_enabled:
+            for market in ("IN", "US"):
+                try:
+                    if discover.is_due(market=market):
+                        with SessionLocal() as ddb:
+                            discover.scan(ddb, market=market)
+                except Exception:
+                    log.exception("Discover scan failed (%s)", market)
+    except Exception:
+        log.exception("Discover scan failed")
     try:
         make_backup()  # encrypted copy of the database after every update
     except Exception:

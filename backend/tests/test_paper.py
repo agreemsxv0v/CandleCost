@@ -100,3 +100,33 @@ def test_closes_after_20_days_if_neither_level_is_touched(db):
     t = paper.take(db, "ABC", None); t.signal_date = sig; db.commit()
     paper.update(db); db.refresh(t)
     assert t.status == "closed" and t.exit_reason == "time" and t.days == 20 and t.exit_price == 101
+
+
+def test_only_waiting_trades_can_be_cancelled_and_stocks_with_trades_stay(authed, db):
+    st, sig = add_stock(db, [(100, 100.5, 99.5, 100)] * 5)
+    t = paper.take(db, "ABC", None)
+    assert authed.delete(f"/api/v1/stocks/ABC").status_code == 409          # a running paper trade blocks removing the stock
+    t.status, t.entry_date, t.entry_price = "closed", sig, 100.0
+    db.commit()
+    assert authed.delete(f"/api/v1/paper/{t.id}").status_code == 409        # a finished trade cannot be erased
+    t.status = "pending"
+    db.commit()
+    assert authed.delete(f"/api/v1/paper/{t.id}").status_code == 204        # a waiting one can be cancelled
+
+
+def test_stale_prices_refuse_a_new_trade(db):
+    add_stock(db, [(100, 100.5, 99.5, 100)] * 5)            # these candles are from months ago
+    why = paper.stale_reason(db, "ABC")
+    assert why and "behind" in why
+    from datetime import datetime
+    from app.services.scheduler import IST
+    last = db.scalar(__import__("sqlalchemy").select(PriceDaily.date).order_by(PriceDaily.date.desc()).limit(1))
+    assert paper.stale_reason(db, "ABC", datetime.combine(last, datetime.min.time(), IST).replace(hour=20)) is None   # prices are current
+
+
+def test_a_symbol_on_both_exchanges_uses_nse(db):
+    add_stock(db, [(100, 100.5, 99.5, 100)] * 5)
+    bse = Stock(symbol="ABC", exchange="BSE", yf_symbol="ABC.BO", name="ABC", currency="INR")
+    db.add(bse); db.flush()
+    db.add(PriceDaily(stock_id=bse.id, date=date(2026, 1, 5), open=1, high=1, low=1, close=1, volume=1, source="t")); db.commit()
+    assert len(paper._frame(db, "ABC")) == 45

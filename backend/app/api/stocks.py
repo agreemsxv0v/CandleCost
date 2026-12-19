@@ -65,7 +65,11 @@ def get_stock(symbol: str, db: Session = Depends(get_db)):
 
 @router.delete("/{symbol}", status_code=204)
 def delete_stock(symbol: str, db: Session = Depends(get_db)):
-    db.delete(_get(db, symbol))
+    stock = _get(db, symbol)
+    from app.db.models import PaperTrade
+    if db.scalar(select(PaperTrade.id).where(PaperTrade.symbol == stock.symbol, PaperTrade.status.in_(["pending", "open"]))):
+        raise HTTPException(409, f"{stock.symbol} has a paper trade running. Let it finish (or cancel it if it is still waiting) before removing the stock.")
+    db.delete(stock)
     db.commit()
 
 

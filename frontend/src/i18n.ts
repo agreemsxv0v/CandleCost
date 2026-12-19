@@ -10,6 +10,7 @@ const hi: Record<string, string> = {
   // navigation and layout
   'Today’s opportunities': 'आज के अवसर',
   'Watchlist': 'वॉचलिस्ट',
+  'Discover': 'खोजें',
   'Rules scanner': 'नियम स्कैनर',
   'Trade planner & risk': 'ट्रेड प्लानर और जोखिम',
   'Journal & review': 'जर्नल और समीक्षा',

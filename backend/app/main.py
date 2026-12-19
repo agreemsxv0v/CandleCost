@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api import auth, backtest, brief, journal, longterm, market, news, paper, pipeline, planner, rules, scanner, stocks
+from app.api import auth, backtest, brief, discover, journal, longterm, market, news, paper, pipeline, planner, rules, scanner, stocks
 from app.config import get_settings
 from app.db.session import get_db
 from app.services.scheduler import run_forever, watchdog_forever
@@ -61,6 +61,7 @@ app.include_router(paper.router, prefix="/api/v1")
 app.include_router(brief.router, prefix="/api/v1")
 app.include_router(news.router, prefix="/api/v1")
 app.include_router(longterm.router, prefix="/api/v1")
+app.include_router(discover.router, prefix="/api/v1")
 
 
 @app.get("/health/live", tags=["health"])

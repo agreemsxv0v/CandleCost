@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { NIFTY50 } from '../nifty50'
+import { US25 } from '../us25'
 import DataState from '../components/DataState'
 import { Badge, Card, PageHeader, money } from '../components/ui'
 import { useApi } from '../useApi'
@@ -39,21 +40,21 @@ export default function WatchlistLive() {
     setBusy(false)
   }
   const [bulk, setBulk] = useState<{ done: number; total: number } | null>(null)
-  async function loadNifty() {
-    const have = new Set((data ?? []).filter((r) => r.exchange === 'NSE').map((r) => r.symbol))
-    const todo = NIFTY50.filter((t) => !have.has(t))
-    if (!todo.length) { setMsg({ ok: true, text: 'All Nifty 50 stocks are already in your watchlist.' }); return }
-    if (!confirm(`Add ${todo.length} Nifty 50 stocks? This fetches 2 years of prices for each and takes a few minutes.`)) return
+  async function loadBulk(list: string[], exch: 'NSE' | 'US', label: string) {
+    const have = new Set((data ?? []).filter((r) => r.exchange === exch).map((r) => r.symbol))
+    const todo = list.filter((t) => !have.has(t))
+    if (!todo.length) { setMsg({ ok: true, text: `All ${label} stocks are already in your watchlist.` }); return }
+    if (!confirm(`Add ${todo.length} ${label} stocks? This fetches 2 years of prices for each and takes a few minutes.`)) return
     setMsg(null)
     const failed: string[] = []
     for (let i = 0; i < todo.length; i++) {
       setBulk({ done: i, total: todo.length })
-      try { await api('/stocks', { method: 'POST', body: JSON.stringify({ symbol: todo[i], exchange: 'NSE' }) }) }
+      try { await api('/stocks', { method: 'POST', body: JSON.stringify({ symbol: todo[i], exchange: exch }) }) }
       catch (err) { if (!(err instanceof ApiError && err.status === 409)) failed.push(todo[i]) }
       await new Promise((r) => setTimeout(r, 400)) // be gentle with the free data source
     }
     setBulk(null); reload()
-    setMsg({ ok: failed.length === 0, text: failed.length ? `Added ${todo.length - failed.length}. Could not load: ${failed.join(', ')}.` : `Added ${todo.length} Nifty 50 stocks.` })
+    setMsg({ ok: failed.length === 0, text: failed.length ? `Added ${todo.length - failed.length}. Could not load: ${failed.join(', ')}.` : `Added ${todo.length} ${label} stocks.` })
   }
   async function remove(s: string) {
     if (!confirm(`Remove ${s} from your watchlist?`)) return
@@ -84,9 +85,17 @@ export default function WatchlistLive() {
             {busy ? <RefreshCw size={15} className="animate-spin" /> : <Plus size={15} />}{busy ? 'Fetching prices…' : 'Add'}
           </button>
         </form>
+        {market !== 'IN' && (
+          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-200/60 pt-3 text-sm">
+            <button type="button" onClick={() => loadBulk(US25, 'US', 'top 25 US')} disabled={!!bulk || busy} className="flex items-center gap-2 rounded-md border border-slate-300 px-3 py-1.5 font-medium transition hover:border-brand hover:text-brand active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">
+              {bulk ? <RefreshCw size={15} className="animate-spin" /> : <Download size={15} />}{bulk ? `Adding ${bulk.done + 1} of ${bulk.total}…` : 'Add top 25 US'}
+            </button>
+            <span className="text-xs text-slate-500">One click adds 25 of the largest US companies. US stocks get charts and prices only; rules, setups and the planner cover Indian stocks.</span>
+          </div>
+        )}
         {market !== 'US' && (
           <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-200/60 pt-3 text-sm">
-            <button type="button" onClick={loadNifty} disabled={!!bulk || busy} className="flex items-center gap-2 rounded-md border border-slate-300 px-3 py-1.5 font-medium transition hover:border-brand hover:text-brand active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onClick={() => loadBulk(NIFTY50, 'NSE', 'Nifty 50')} disabled={!!bulk || busy} className="flex items-center gap-2 rounded-md border border-slate-300 px-3 py-1.5 font-medium transition hover:border-brand hover:text-brand active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">
               {bulk ? <RefreshCw size={15} className="animate-spin" /> : <Download size={15} />}{bulk ? `Adding ${bulk.done + 1} of ${bulk.total}…` : 'Add Nifty 50'}
             </button>
             <span className="text-xs text-slate-500">One click adds the 50 largest NSE stocks. Needed for meaningful relative-strength ranking later.</span>

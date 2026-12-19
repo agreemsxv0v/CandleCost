@@ -46,7 +46,7 @@ export default function PaperTrading() {
     setBusy(false)
   }
   async function remove(t: Trade) {
-    if (!confirm(t.status === 'pending' ? `Cancel the waiting ${t.symbol} trade?` : `Delete this ${t.symbol} paper trade from your record?`)) return
+    if (!confirm(`Cancel the waiting ${t.symbol} trade?`)) return
     try { await api(`/paper/${t.id}`, { method: 'DELETE' }); reload() } catch (e) { setMsg((e as Error).message) }
   }
   const del = (t: Trade) => <button onClick={() => remove(t)} aria-label={`Delete ${t.symbol}`} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-down"><Trash2 size={14} /></button>
@@ -85,13 +85,13 @@ export default function PaperTrading() {
 
             <Card title={`Open trades (${data.open.length})`} className="mb-6">
               {data.open.length === 0 ? <p className="text-sm text-slate-500">None open.</p> : (
-                <Table head={['Stock', 'Setup', 'Entered', 'Entry', 'Now', 'Stop', 'Target', 'Result', '']}>
+                <Table head={['Stock', 'Setup', 'Entered', 'Entry', 'Now', 'Stop', 'Target', 'Result']}>
                   {data.open.map((t) => (
                     <tr key={t.id}><td className="px-3 py-2 font-semibold"><Link to={`/stock/${t.symbol}`} className="text-navy hover:text-brand">{t.symbol}</Link></td>
                       <td className="px-3 py-2 text-xs">{t.setup}</td><td className="num px-3 py-2">{day(t.entry_date)}</td><td className="num px-3 py-2">{t.entry}</td>
                       <td className="num px-3 py-2">{t.last ?? '–'}</td><td className="num px-3 py-2">{t.stop}<div className="text-[10px] text-slate-500">{t.to_stop_pct != null ? `${t.to_stop_pct}% away` : ''}</div></td>
                       <td className="num px-3 py-2">{t.target}<div className="text-[10px] text-slate-500">{t.to_target_pct != null ? `${t.to_target_pct}% away` : ''}</div></td>
-                      <td className={`num px-3 py-2 font-medium ${colour(t.unrealized_r)}`}>{rr(t.unrealized_r)}<div className="text-[10px]">{inr(t.unrealized_pnl)}</div></td><td className="px-3 py-2">{del(t)}</td></tr>))}
+                      <td className={`num px-3 py-2 font-medium ${colour(t.unrealized_r)}`}>{rr(t.unrealized_r)}<div className="text-[10px]">{inr(t.unrealized_pnl)}</div></td></tr>))}
                 </Table>
               )}
             </Card>
@@ -110,12 +110,12 @@ export default function PaperTrading() {
 
             <Card title={`Closed trades (${data.closed.length})`}>
               {data.closed.length === 0 ? <p className="text-sm text-slate-500">Nothing closed yet.</p> : (
-                <Table head={['Closed', 'Stock', 'Setup', 'Entry', 'Exit', 'Why', 'Days', 'Result', '']}>
+                <Table head={['Closed', 'Stock', 'Setup', 'Entry', 'Exit', 'Why', 'Days', 'Result']}>
                   {data.closed.map((t) => (
                     <tr key={t.id}><td className="num px-3 py-2">{day(t.exit_date)}</td><td className="px-3 py-2 font-semibold"><Link to={`/stock/${t.symbol}`} className="text-navy hover:text-brand">{t.symbol}</Link></td>
                       <td className="px-3 py-2 text-xs">{t.setup}</td><td className="num px-3 py-2">{t.entry}</td><td className="num px-3 py-2">{t.exit ?? '–'}</td>
                       <td className="px-3 py-2"><Badge tone={reasonTone[t.reason ?? ''] ?? 'slate'}>{reasonText[t.reason ?? ''] ?? t.reason}</Badge></td><td className="num px-3 py-2">{t.days ?? '–'}</td>
-                      <td className={`num px-3 py-2 font-medium ${colour(t.r)}`}>{rr(t.r)}<div className="text-[10px]">{inr(t.pnl)}</div></td><td className="px-3 py-2">{del(t)}</td></tr>))}
+                      <td className={`num px-3 py-2 font-medium ${colour(t.r)}`}>{rr(t.r)}<div className="text-[10px]">{inr(t.pnl)}</div></td></tr>))}
                 </Table>
               )}
             </Card>

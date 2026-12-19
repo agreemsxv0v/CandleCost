@@ -13,6 +13,7 @@ os.environ["PIPELINE_RETRY_DELAY_S"] = "0"  # do not wait between retries in tes
 for _k in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "UPSTOX_ANALYTICS_TOKEN"):
     os.environ[_k] = ""
 os.environ["FUNDAMENTALS_ENABLED"] = "false"
+os.environ["DISCOVER_ENABLED"] = "false"
 os.environ["NEWS_ENABLED"] = "false"  # tests must never contact the news source; news tests use a fake one
 os.environ["BACKUP_ENABLED"] = "false"  # tests must not write backups into the real data folder
 from app.security import hash_password  # noqa: E402
@@ -63,6 +64,11 @@ def isolated_state(tmp_path, monkeypatch):
     monkeypatch.setattr(alerts, "SENT_FILE", tmp_path / "alerts_sent.json")
     from app.services import news
     monkeypatch.setattr(news, "CACHE_FILE", tmp_path / "news.json")
+    from app.services import discover
+    monkeypatch.setattr(discover, "CACHE_FILE", tmp_path / "discover.json")
+    monkeypatch.setattr(discover, "US_CACHE_FILE", tmp_path / "discover_us.json")
+    monkeypatch.setattr(discover, "US_UNIVERSE_FILE", tmp_path / "us_universe.csv")
+    monkeypatch.setattr(discover, "INSTRUMENTS_FILE", tmp_path / "no_instruments.json.gz")   # tests never read the real company list
 
 
 @pytest.fixture(autouse=True)
